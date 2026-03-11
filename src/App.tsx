@@ -1,13 +1,21 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { getSelectedBranch } from "@/lib/branches";
 import Dashboard from "./pages/Dashboard";
 import BookingForm from "./pages/BookingForm";
+import Onboarding from "./pages/Onboarding";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
+
+function RequireBranch({ children }: { children: React.ReactNode }) {
+  const branch = getSelectedBranch();
+  if (!branch) return <Navigate to="/onboarding" replace />;
+  return <>{children}</>;
+}
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -16,8 +24,9 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/agendar" element={<BookingForm />} />
+          <Route path="/onboarding" element={<Onboarding />} />
+          <Route path="/" element={<RequireBranch><Dashboard /></RequireBranch>} />
+          <Route path="/agendar" element={<RequireBranch><BookingForm /></RequireBranch>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

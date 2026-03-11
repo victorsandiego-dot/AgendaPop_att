@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Calendar } from "@/components/ui/calendar";
 import {
   Popover,
@@ -16,16 +17,21 @@ import {
   saveAppointment,
   getBookedTimes,
   TIME_SLOTS,
-  SERVICES,
 } from "@/lib/appointments";
+import { getSelectedBranch, getBranchConfig } from "@/lib/branches";
 
 export default function BookingForm() {
   const navigate = useNavigate();
+  const branch = getSelectedBranch();
+  const branchConfig = branch ? getBranchConfig(branch) : null;
+  const services = branchConfig?.services || ["Consulta", "Outro"];
+
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [service, setService] = useState("");
   const [date, setDate] = useState<Date>();
   const [time, setTime] = useState("");
+  const [extraField, setExtraField] = useState("");
   const [confirmed, setConfirmed] = useState(false);
 
   const bookedTimes = date ? getBookedTimes(format(date, "yyyy-MM-dd")) : [];
@@ -40,6 +46,7 @@ export default function BookingForm() {
       service,
       date: format(date, "yyyy-MM-dd"),
       time,
+      extraField: extraField.trim() || undefined,
     });
     setConfirmed(true);
   };
@@ -63,6 +70,11 @@ export default function BookingForm() {
             <p className="text-muted-foreground text-sm">
               Serviço: <span className="font-semibold text-foreground">{service}</span>
             </p>
+            {extraField && (
+              <p className="text-muted-foreground text-sm">
+                {branchConfig?.extraFieldLabel}: <span className="font-semibold text-foreground">{extraField}</span>
+              </p>
+            )}
           </div>
           <div className="flex flex-col gap-3">
             <Button onClick={() => navigate("/")} className="gradient-primary">
@@ -70,7 +82,7 @@ export default function BookingForm() {
             </Button>
             <Button variant="outline" onClick={() => {
               setConfirmed(false);
-              setName(""); setPhone(""); setService(""); setDate(undefined); setTime("");
+              setName(""); setPhone(""); setService(""); setDate(undefined); setTime(""); setExtraField("");
             }}>
               Novo Agendamento
             </Button>
@@ -89,6 +101,9 @@ export default function BookingForm() {
             Voltar
           </button>
           <h1 className="text-xl font-bold text-primary-foreground">Novo Agendamento</h1>
+          {branchConfig && (
+            <p className="text-primary-foreground/60 text-xs mt-0.5">{branchConfig.label}</p>
+          )}
         </div>
       </header>
 
@@ -97,30 +112,20 @@ export default function BookingForm() {
           {/* Name */}
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground">Nome do Cliente</label>
-            <Input
-              placeholder="Digite o nome"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={100}
-            />
+            <Input placeholder="Digite o nome" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} />
           </div>
 
           {/* Phone */}
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground">WhatsApp</label>
-            <Input
-              placeholder="(11) 99999-9999"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              maxLength={20}
-            />
+            <Input placeholder="(11) 99999-9999" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} />
           </div>
 
           {/* Service */}
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground">Serviço</label>
             <div className="flex flex-wrap gap-2">
-              {SERVICES.map((s) => (
+              {services.map((s) => (
                 <button
                   key={s}
                   onClick={() => setService(s)}
@@ -137,6 +142,29 @@ export default function BookingForm() {
             </div>
           </div>
 
+          {/* Extra field per branch */}
+          {branchConfig && (
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-foreground">{branchConfig.extraFieldLabel}</label>
+              {branch === "manutencao" ? (
+                <Textarea
+                  placeholder={branchConfig.extraFieldPlaceholder}
+                  value={extraField}
+                  onChange={(e) => setExtraField(e.target.value)}
+                  maxLength={300}
+                  rows={3}
+                />
+              ) : (
+                <Input
+                  placeholder={branchConfig.extraFieldPlaceholder}
+                  value={extraField}
+                  onChange={(e) => setExtraField(e.target.value)}
+                  maxLength={100}
+                />
+              )}
+            </div>
+          )}
+
           {/* Date */}
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground">Data</label>
@@ -144,10 +172,7 @@ export default function BookingForm() {
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
-                  className={cn(
-                    "w-full justify-start text-left font-normal",
-                    !date && "text-muted-foreground"
-                  )}
+                  className={cn("w-full justify-start text-left font-normal", !date && "text-muted-foreground")}
                 >
                   <CalendarDays className="mr-2 h-4 w-4" />
                   {date ? format(date, "dd 'de' MMMM, yyyy", { locale: ptBR }) : "Selecione a data"}
