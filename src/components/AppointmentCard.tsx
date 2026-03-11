@@ -1,7 +1,7 @@
 import { Clock, User, Scissors, MessageCircle, Sparkles } from "lucide-react";
 import { type Appointment, generateWhatsAppLink, markAsSeen } from "@/lib/appointments";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 
 interface AppointmentCardProps {
   appointment: Appointment;
@@ -10,10 +10,23 @@ interface AppointmentCardProps {
 
 export function AppointmentCard({ appointment, onUpdate }: AppointmentCardProps) {
   const whatsAppUrl = generateWhatsAppLink(appointment);
+  const { toast } = useToast();
 
   const handleMarkSeen = () => {
     markAsSeen(appointment.id);
     onUpdate();
+  };
+
+  const handleWhatsAppClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    // Try window.open as fallback in case <a target=_blank> is blocked by iframe
+    const opened = window.open(whatsAppUrl, "_blank", "noopener,noreferrer");
+    if (opened) {
+      e.preventDefault(); // window.open worked, prevent default <a> navigation
+    }
+    toast({
+      title: "Lembrete enviado!",
+      description: "O WhatsApp será aberto em uma nova aba.",
+    });
   };
 
   return (
@@ -53,6 +66,7 @@ export function AppointmentCard({ appointment, onUpdate }: AppointmentCardProps)
           href={whatsAppUrl}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={handleWhatsAppClick}
           className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium bg-success hover:bg-success/90 text-success-foreground shadow-sm transition-colors"
         >
           <MessageCircle className="h-4 w-4" />
