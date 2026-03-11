@@ -17,12 +17,9 @@ export function AppointmentCard({ appointment, onUpdate }: AppointmentCardProps)
     onUpdate();
   };
 
-  const handleWhatsAppClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    // Try window.open as fallback in case <a target=_blank> is blocked by iframe
-    const opened = window.open(whatsAppUrl, "_blank", "noopener,noreferrer");
-    if (opened) {
-      e.preventDefault(); // window.open worked, prevent default <a> navigation
-    }
+  const handleWhatsAppClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    // Abre em nova aba usando navegação de nível superior
+    window.open(whatsAppUrl, "_blank", "noopener,noreferrer");
     toast({
       title: "Lembrete enviado!",
       description: "O WhatsApp será aberto em uma nova aba.",
@@ -62,16 +59,13 @@ export function AppointmentCard({ appointment, onUpdate }: AppointmentCardProps)
           </div>
         </div>
 
-        <a
-          href={whatsAppUrl}
-          target="_blank"
-          rel="noopener noreferrer"
+        <button
           onClick={handleWhatsAppClick}
           className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium bg-success hover:bg-success/90 text-success-foreground shadow-sm transition-colors"
         >
           <MessageCircle className="h-4 w-4" />
           <span className="hidden sm:inline">Lembrete</span>
-        </a>
+        </button>
       </div>
     </div>
   );
