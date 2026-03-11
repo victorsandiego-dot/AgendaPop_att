@@ -1,0 +1,65 @@
+import { Clock, User, Scissors, MessageCircle, Sparkles } from "lucide-react";
+import { type Appointment, generateWhatsAppLink, markAsSeen } from "@/lib/appointments";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+
+interface AppointmentCardProps {
+  appointment: Appointment;
+  onUpdate: () => void;
+}
+
+export function AppointmentCard({ appointment, onUpdate }: AppointmentCardProps) {
+  const handleWhatsApp = () => {
+    window.open(generateWhatsAppLink(appointment), "_blank");
+  };
+
+  const handleMarkSeen = () => {
+    markAsSeen(appointment.id);
+    onUpdate();
+  };
+
+  return (
+    <div
+      className={cn(
+        "relative rounded-xl p-4 transition-all shadow-card bg-card",
+        appointment.isNew && "ring-2 ring-primary/30"
+      )}
+    >
+      {appointment.isNew && (
+        <button
+          onClick={handleMarkSeen}
+          className="absolute -top-2 -right-2 flex items-center gap-1 rounded-full gradient-primary px-2.5 py-1 text-[10px] font-bold text-primary-foreground shadow-md hover:scale-105 transition-transform"
+        >
+          <Sparkles className="h-3 w-3" />
+          Novo
+        </button>
+      )}
+
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex-1 space-y-2">
+          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <User className="h-4 w-4 text-primary" />
+            {appointment.clientName}
+          </div>
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Clock className="h-3.5 w-3.5" />
+            {appointment.time}
+          </div>
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Scissors className="h-3.5 w-3.5" />
+            {appointment.service}
+          </div>
+        </div>
+
+        <Button
+          size="sm"
+          onClick={handleWhatsApp}
+          className="gap-1.5 bg-success hover:bg-success/90 text-success-foreground shadow-sm"
+        >
+          <MessageCircle className="h-4 w-4" />
+          <span className="hidden sm:inline">Lembrete</span>
+        </Button>
+      </div>
+    </div>
+  );
+}
