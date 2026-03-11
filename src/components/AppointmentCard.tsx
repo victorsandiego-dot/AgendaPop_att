@@ -59,16 +59,13 @@ export function AppointmentCard({ appointment, onUpdate }: AppointmentCardProps)
           </div>
         </div>
 
-        <a
-          href={whatsAppUrl}
-          target="_blank"
-          rel="noopener noreferrer"
+        <button
           onClick={handleWhatsAppClick}
           className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium bg-success hover:bg-success/90 text-success-foreground shadow-sm transition-colors"
         >
           <MessageCircle className="h-4 w-4" />
           <span className="hidden sm:inline">Lembrete</span>
-        </a>
+        </button>
       </div>
     </div>
   );
