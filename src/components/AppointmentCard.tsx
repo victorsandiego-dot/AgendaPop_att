@@ -9,9 +9,7 @@ interface AppointmentCardProps {
 }
 
 export function AppointmentCard({ appointment, onUpdate }: AppointmentCardProps) {
-  const handleWhatsApp = () => {
-    window.open(generateWhatsAppLink(appointment), "_blank");
-  };
+  const whatsAppUrl = generateWhatsAppLink(appointment);
 
   const handleMarkSeen = () => {
     markAsSeen(appointment.id);
