@@ -17,12 +17,9 @@ export function AppointmentCard({ appointment, onUpdate }: AppointmentCardProps)
     onUpdate();
   };
 
-  const handleWhatsAppClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    // Try window.open as fallback in case <a target=_blank> is blocked by iframe
-    const opened = window.open(whatsAppUrl, "_blank", "noopener,noreferrer");
-    if (opened) {
-      e.preventDefault(); // window.open worked, prevent default <a> navigation
-    }
+  const handleWhatsAppClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    // Abre em nova aba usando navegação de nível superior
+    window.open(whatsAppUrl, "_blank", "noopener,noreferrer");
     toast({
       title: "Lembrete enviado!",
       description: "O WhatsApp será aberto em uma nova aba.",
