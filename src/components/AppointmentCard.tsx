@@ -9,9 +9,7 @@ interface AppointmentCardProps {
 }
 
 export function AppointmentCard({ appointment, onUpdate }: AppointmentCardProps) {
-  const handleWhatsApp = () => {
-    window.open(generateWhatsAppLink(appointment), "_blank");
-  };
+  const whatsAppUrl = generateWhatsAppLink(appointment);
 
   const handleMarkSeen = () => {
     markAsSeen(appointment.id);
@@ -51,14 +49,15 @@ export function AppointmentCard({ appointment, onUpdate }: AppointmentCardProps)
           </div>
         </div>
 
-        <Button
-          size="sm"
-          onClick={handleWhatsApp}
-          className="gap-1.5 bg-success hover:bg-success/90 text-success-foreground shadow-sm"
+        <a
+          href={whatsAppUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium bg-success hover:bg-success/90 text-success-foreground shadow-sm transition-colors"
         >
           <MessageCircle className="h-4 w-4" />
           <span className="hidden sm:inline">Lembrete</span>
-        </Button>
+        </a>
       </div>
     </div>
   );
