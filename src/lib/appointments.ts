@@ -1,3 +1,5 @@
+import { getSelectedBranch, getBranchConfig } from "@/lib/branches";
+
 export interface Appointment {
   id: string;
   clientName: string;
@@ -45,9 +47,18 @@ export function getBookedTimes(date: string): string[] {
 
 export function generateWhatsAppLink(appt: Appointment): string {
   const phone = appt.clientPhone.replace(/\D/g, "");
-  const message = encodeURIComponent(
-    `Olá ${appt.clientName}! 😊\n\nEste é um lembrete do seu agendamento:\n📅 Data: ${formatDateBR(appt.date)}\n⏰ Horário: ${appt.time}\n💼 Serviço: ${appt.service}\n\nTe esperamos! ✨`
-  );
+  const branch = getSelectedBranch();
+  const config = branch ? getBranchConfig(branch) : null;
+  const template = config?.whatsappTemplate || "Olá {nome}, confirmando nosso agendamento de {servico} para amanhã, às {hora}. Até logo!";
+
+  const text = template
+    .replace("{nome}", appt.clientName)
+    .replace("{servico}", appt.service)
+    .replace("{hora}", appt.time)
+    .replace("{data}", formatDateBR(appt.date))
+    .replace("{extra}", appt.extraField || "");
+
+  const message = encodeURIComponent(text);
   return `https://wa.me/55${phone}?text=${message}`;
 }
 
@@ -62,7 +73,6 @@ export const TIME_SLOTS = [
   "15:00", "15:30", "16:00", "16:30", "17:00", "17:30",
 ];
 
-// Unique clients from appointments
 export function getUniqueClients(): { name: string; phone: string; count: number }[] {
   const appointments = getAppointments();
   const map = new Map<string, { name: string; phone: string; count: number }>();
@@ -77,18 +87,17 @@ export function getUniqueClients(): { name: string; phone: string; count: number
   return Array.from(map.values()).sort((a, b) => b.count - a.count);
 }
 
-// Revenue summary
 export function getRevenueSummary() {
   const appointments = getAppointments();
   const today = new Date().toISOString().slice(0, 10);
   const month = today.slice(0, 7);
-  
+
   const todayCount = appointments.filter((a) => a.date === today).length;
   const monthCount = appointments.filter((a) => a.date.startsWith(month)).length;
   const totalCount = appointments.length;
-  
+
   const todayRevenue = appointments.filter((a) => a.date === today).reduce((s, a) => s + (a.price || 0), 0);
   const monthRevenue = appointments.filter((a) => a.date.startsWith(month)).reduce((s, a) => s + (a.price || 0), 0);
-  
+
   return { todayCount, monthCount, totalCount, todayRevenue, monthRevenue };
 }

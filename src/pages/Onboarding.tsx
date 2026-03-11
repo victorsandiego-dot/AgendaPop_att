@@ -1,36 +1,128 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { BRANCHES, setSelectedBranch, type BranchType } from "@/lib/branches";
+import { BRANCHES, setSelectedBranch, setCustomBranchData, type BranchType } from "@/lib/branches";
 import { cn } from "@/lib/utils";
-import { Sparkles } from "lucide-react";
+import { Sparkles, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 export default function Onboarding() {
   const [selected, setSelected] = useState<BranchType | null>(null);
+  const [step, setStep] = useState<"select" | "custom">("select");
   const navigate = useNavigate();
+
+  // Custom branch state
+  const [customName, setCustomName] = useState("");
+  const [customServices, setCustomServices] = useState<string[]>([]);
+  const [newService, setNewService] = useState("");
+  const [customExtraLabel, setCustomExtraLabel] = useState("");
+  const [customExtraPlaceholder, setCustomExtraPlaceholder] = useState("");
 
   const handleContinue = () => {
     if (!selected) return;
+    if (selected === "outros") {
+      setStep("custom");
+      return;
+    }
     setSelectedBranch(selected);
     navigate("/");
   };
 
+  const handleCustomContinue = () => {
+    if (!customName.trim()) return;
+    setCustomBranchData({
+      branchName: customName.trim(),
+      services: customServices,
+      extraFieldLabel: customExtraLabel.trim(),
+      extraFieldPlaceholder: customExtraPlaceholder.trim(),
+    });
+    setSelectedBranch("outros");
+    navigate("/");
+  };
+
+  const addService = () => {
+    const s = newService.trim();
+    if (s && !customServices.includes(s)) {
+      setCustomServices([...customServices, s]);
+      setNewService("");
+    }
+  };
+
+  if (step === "custom") {
+    return (
+      <div className="min-h-screen bg-background flex flex-col">
+        <div className="gradient-primary px-6 pt-12 pb-16 text-center">
+          <h1 className="text-2xl font-bold text-primary-foreground mb-2">Personalizar Ramo</h1>
+          <p className="text-primary-foreground/70 text-sm max-w-xs mx-auto">
+            Configure seu ramo de atuação do zero
+          </p>
+        </div>
+
+        <main className="mx-auto max-w-lg w-full px-4 -mt-8 pb-8 flex-1 space-y-5">
+          <div className="rounded-2xl bg-card p-5 shadow-card space-y-4">
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-foreground">Nome do seu Ramo</label>
+              <Input placeholder="Ex: Tatuagem, Fotografia..." value={customName} onChange={(e) => setCustomName(e.target.value)} maxLength={50} />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-foreground">Serviços Oferecidos</label>
+              <div className="flex gap-2">
+                <Input
+                  placeholder="Nome do serviço"
+                  value={newService}
+                  onChange={(e) => setNewService(e.target.value)}
+                  maxLength={50}
+                  onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addService())}
+                />
+                <Button type="button" size="sm" onClick={addService} className="gradient-primary px-3 shrink-0">
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+              {customServices.length > 0 && (
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {customServices.map((s, i) => (
+                    <span key={i} className="flex items-center gap-1 rounded-lg bg-secondary px-3 py-1.5 text-sm font-medium text-secondary-foreground">
+                      {s}
+                      <button onClick={() => setCustomServices(customServices.filter((_, j) => j !== i))} className="text-muted-foreground hover:text-destructive">
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-foreground">Campo Extra (opcional)</label>
+              <Input placeholder="Ex: Estilo preferido" value={customExtraLabel} onChange={(e) => setCustomExtraLabel(e.target.value)} maxLength={50} />
+              {customExtraLabel && (
+                <Input placeholder="Texto de exemplo para o campo" value={customExtraPlaceholder} onChange={(e) => setCustomExtraPlaceholder(e.target.value)} maxLength={80} className="mt-1.5" />
+              )}
+            </div>
+          </div>
+
+          <div className="flex gap-3">
+            <Button variant="outline" className="flex-1" onClick={() => setStep("select")}>Voltar</Button>
+            <Button className="flex-1 gradient-primary font-semibold" disabled={!customName.trim()} onClick={handleCustomContinue}>Começar</Button>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      {/* Header */}
       <div className="gradient-primary px-6 pt-12 pb-16 text-center">
         <div className="mx-auto w-16 h-16 rounded-2xl bg-primary-foreground/15 flex items-center justify-center mb-4">
           <Sparkles className="h-8 w-8 text-primary-foreground" />
         </div>
-        <h1 className="text-2xl font-bold text-primary-foreground mb-2">
-          Agenda Inteligente
-        </h1>
+        <h1 className="text-2xl font-bold text-primary-foreground mb-2">Agenda Inteligente</h1>
         <p className="text-primary-foreground/70 text-sm max-w-xs mx-auto">
           Escolha seu ramo de atuação para personalizar sua experiência
         </p>
       </div>
 
-      {/* Branch selection */}
       <main className="mx-auto max-w-lg w-full px-4 -mt-8 pb-8 flex-1">
         <div className="rounded-2xl bg-card p-5 shadow-card space-y-3">
           <h2 className="text-sm font-semibold text-foreground mb-1">Qual é o seu ramo?</h2>
@@ -61,7 +153,9 @@ export default function Onboarding() {
                     {branch.label}
                   </p>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    {branch.services.slice(0, 3).join(", ")}...
+                    {branch.id === "outros"
+                      ? "Crie seu próprio ramo personalizado"
+                      : `${branch.services.slice(0, 3).join(", ")}...`}
                   </p>
                 </div>
               </button>
@@ -74,7 +168,7 @@ export default function Onboarding() {
           disabled={!selected}
           onClick={handleContinue}
         >
-          Começar
+          {selected === "outros" ? "Personalizar" : "Começar"}
         </Button>
       </main>
     </div>
