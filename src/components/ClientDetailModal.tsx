@@ -1,0 +1,67 @@
+import { X, User, Phone, CalendarDays, Clock } from "lucide-react";
+import { type Appointment, formatDateBR } from "@/lib/appointments";
+
+interface Props {
+  client: { name: string; phone: string; count: number };
+  appointments: Appointment[];
+  open: boolean;
+  onClose: () => void;
+}
+
+export function ClientDetailModal({ client, appointments, open, onClose }: Props) {
+  if (!open) return null;
+
+  const clientAppointments = appointments
+    .filter((a) => a.clientPhone.replace(/\D/g, "") === client.phone.replace(/\D/g, ""))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time));
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-foreground/40 backdrop-blur-sm" onClick={onClose}>
+      <div className="w-full max-w-sm max-h-[80vh] rounded-2xl bg-card shadow-card-hover animate-in fade-in zoom-in-95 flex flex-col" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between p-5 pb-3">
+          <h2 className="text-base font-bold text-foreground">Detalhes do Cliente</h2>
+          <button onClick={onClose} className="rounded-full p-1 hover:bg-secondary transition-colors">
+            <X className="h-4 w-4 text-muted-foreground" />
+          </button>
+        </div>
+
+        <div className="px-5 space-y-3 pb-3">
+          <div className="flex items-center gap-3 text-sm">
+            <User className="h-4 w-4 text-primary" />
+            <span className="font-semibold text-foreground">{client.name}</span>
+          </div>
+          <div className="flex items-center gap-3 text-sm">
+            <Phone className="h-4 w-4 text-primary" />
+            <span className="text-muted-foreground">{client.phone}</span>
+          </div>
+          <div className="flex items-center gap-3 text-sm">
+            <CalendarDays className="h-4 w-4 text-primary" />
+            <span className="text-muted-foreground">{client.count} agendamento{client.count !== 1 ? "s" : ""}</span>
+          </div>
+        </div>
+
+        <div className="px-5 pb-2">
+          <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Histórico</h3>
+        </div>
+
+        <div className="overflow-y-auto px-5 pb-5 space-y-2 flex-1">
+          {clientAppointments.map((a) => (
+            <div key={a.id} className="rounded-xl bg-secondary p-3 space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium text-foreground">{a.service}</span>
+                <span className="text-xs text-muted-foreground">{formatDateBR(a.date)}</span>
+              </div>
+              <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                <Clock className="h-3 w-3" />
+                {a.time}
+              </div>
+            </div>
+          ))}
+          {clientAppointments.length === 0 && (
+            <p className="text-sm text-muted-foreground text-center py-4">Nenhum agendamento encontrado</p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

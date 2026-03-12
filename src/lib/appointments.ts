@@ -31,6 +31,20 @@ export function saveAppointment(appt: Omit<Appointment, "id" | "isNew">): Appoin
   return newAppt;
 }
 
+export function updateAppointment(updated: Appointment) {
+  const appointments = getAppointments();
+  const idx = appointments.findIndex((a) => a.id === updated.id);
+  if (idx !== -1) {
+    appointments[idx] = updated;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appointments));
+  }
+}
+
+export function deleteAppointment(id: string) {
+  const appointments = getAppointments().filter((a) => a.id !== id);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(appointments));
+}
+
 export function markAsSeen(id: string) {
   const appointments = getAppointments();
   const updated = appointments.map((a) =>
@@ -92,12 +106,15 @@ export function getRevenueSummary() {
   const today = new Date().toISOString().slice(0, 10);
   const month = today.slice(0, 7);
 
-  const todayCount = appointments.filter((a) => a.date === today).length;
-  const monthCount = appointments.filter((a) => a.date.startsWith(month)).length;
+  const todayAppts = appointments.filter((a) => a.date === today);
+  const monthAppts = appointments.filter((a) => a.date.startsWith(month));
+
+  const todayCount = todayAppts.length;
+  const monthCount = monthAppts.length;
   const totalCount = appointments.length;
 
-  const todayRevenue = appointments.filter((a) => a.date === today).reduce((s, a) => s + (a.price || 0), 0);
-  const monthRevenue = appointments.filter((a) => a.date.startsWith(month)).reduce((s, a) => s + (a.price || 0), 0);
+  const todayRevenue = todayAppts.reduce((s, a) => s + (a.price || 0), 0);
+  const monthRevenue = monthAppts.reduce((s, a) => s + (a.price || 0), 0);
 
-  return { todayCount, monthCount, totalCount, todayRevenue, monthRevenue };
+  return { todayCount, monthCount, totalCount, todayRevenue, monthRevenue, todayAppts, monthAppts, allAppts: appointments };
 }

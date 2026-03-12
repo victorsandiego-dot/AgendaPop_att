@@ -1,23 +1,35 @@
 import { useState, useCallback } from "react";
 import { format, addWeeks, subWeeks } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { CalendarDays, ChevronLeft, ChevronRight, Plus, Users, TrendingUp, BarChart3, Settings } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Users, TrendingUp, BarChart3, Settings, Lock, Crown, CalendarDays } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { getAppointments, getUniqueClients, getRevenueSummary, type Appointment } from "@/lib/appointments";
+import { getAppointments, getUniqueClients, getRevenueSummary, deleteAppointment, type Appointment } from "@/lib/appointments";
 import { getSelectedBranch, getBranchConfig } from "@/lib/branches";
+import { isFreePlan, hasReachedLimit, getPlanConfig, getCurrentPlan } from "@/lib/subscription";
 import { WeeklyCalendar } from "@/components/WeeklyCalendar";
 import { AppointmentCard } from "@/components/AppointmentCard";
+import { AppointmentDetailModal } from "@/components/AppointmentDetailModal";
+import { ClientDetailModal } from "@/components/ClientDetailModal";
+import { SummaryDetailModal } from "@/components/SummaryDetailModal";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import agendaPopIcon from "@/assets/agendapop-icon.png";
 
 export default function Dashboard() {
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [appointments, setAppointments] = useState<Appointment[]>(getAppointments);
-  const [activeTab, setActiveTab] = useState<"agenda" | "clientes" | "resumo">("agenda");
+  const [activeTab, setActiveTab] = useState<"agenda" | "clientes" | "resumo" | "assinatura">("agenda");
+  const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
+  const [selectedClient, setSelectedClient] = useState<{ name: string; phone: string; count: number } | null>(null);
+  const [summaryModal, setSummaryModal] = useState<{ title: string; appointments?: Appointment[]; clients?: { name: string; phone: string; count: number }[] } | null>(null);
   const navigate = useNavigate();
+  const { toast } = useToast();
 
   const branch = getSelectedBranch();
   const branchConfig = branch ? getBranchConfig(branch) : null;
   const BranchIcon = branchConfig?.icon;
+  const freePlan = isFreePlan();
+  const planConfig = getPlanConfig(getCurrentPlan());
 
   const reload = useCallback(() => setAppointments(getAppointments()), []);
 
@@ -29,21 +41,45 @@ export default function Dashboard() {
   const clients = getUniqueClients();
   const revenue = getRevenueSummary();
 
+  const handleDeleteAppointment = (id: string) => {
+    deleteAppointment(id);
+    reload();
+  };
+
+  const handleEditAppointment = (appt: Appointment) => {
+    setSelectedAppointment(null);
+    toast({ title: "Em breve!", description: "A edição de agendamentos estará disponível em breve." });
+  };
+
+  const handleNewAppointment = () => {
+    if (freePlan && hasReachedLimit()) {
+      toast({
+        title: "Limite atingido!",
+        description: "Você atingiu o limite do plano gratuito. Faça upgrade para continuar agendando.",
+      });
+      navigate("/assinatura");
+      return;
+    }
+    navigate("/agendar");
+  };
+
+  const FREE_LIMIT = 5;
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="gradient-primary px-4 pb-8 pt-6">
         <div className="mx-auto max-w-lg">
           <div className="flex items-center justify-between mb-1">
-            <div>
-              <p className="text-primary-foreground/70 text-sm font-medium flex items-center gap-1.5">
-                {BranchIcon && <BranchIcon className="h-3.5 w-3.5" />}
-                {branchConfig?.label || "Painel do Profissional"}
-              </p>
-              <h1 className="text-xl font-bold text-primary-foreground flex items-center gap-2">
-                <CalendarDays className="h-5 w-5" />
-                Agenda Inteligente
-              </h1>
+            <div className="flex items-center gap-3">
+              <img src={agendaPopIcon} alt="AgendaPop" className="h-10 w-10 rounded-xl" />
+              <div>
+                <p className="text-primary-foreground/70 text-sm font-medium flex items-center gap-1.5">
+                  {BranchIcon && <BranchIcon className="h-3.5 w-3.5" />}
+                  {branchConfig?.label || "Painel do Profissional"}
+                </p>
+                <h1 className="text-xl font-bold text-primary-foreground">AgendaPop</h1>
+              </div>
             </div>
             <div className="flex items-center gap-2">
               {newCount > 0 && (
@@ -69,10 +105,11 @@ export default function Dashboard() {
             { key: "agenda" as const, label: "Agenda", icon: CalendarDays },
             { key: "clientes" as const, label: "Clientes", icon: Users },
             { key: "resumo" as const, label: "Resumo", icon: BarChart3 },
+            { key: "assinatura" as const, label: "Planos", icon: Crown },
           ]).map(({ key, label, icon: Icon }) => (
             <button
               key={key}
-              onClick={() => setActiveTab(key)}
+              onClick={() => key === "assinatura" ? navigate("/assinatura") : setActiveTab(key)}
               className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-semibold transition-all ${
                 activeTab === key
                   ? "gradient-primary text-primary-foreground shadow-sm"
@@ -85,6 +122,21 @@ export default function Dashboard() {
           ))}
         </div>
       </div>
+
+      {/* Free plan warning */}
+      {freePlan && hasReachedLimit() && (
+        <div className="mx-auto max-w-lg px-4 mb-4">
+          <div className="rounded-xl bg-warning/10 border border-warning/30 p-4 text-center space-y-2">
+            <p className="text-sm font-semibold text-foreground">
+              Você atingiu o limite do plano gratuito.
+            </p>
+            <p className="text-xs text-muted-foreground">Faça upgrade para continuar agendando.</p>
+            <Button size="sm" onClick={() => navigate("/assinatura")} className="gradient-primary text-xs">
+              Ver Planos
+            </Button>
+          </div>
+        </div>
+      )}
 
       <main className="mx-auto max-w-lg px-4 space-y-5 pb-24">
         {activeTab === "agenda" && (
@@ -127,9 +179,27 @@ export default function Dashboard() {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {dayAppointments.map((appt) => (
-                    <AppointmentCard key={appt.id} appointment={appt} onUpdate={reload} />
-                  ))}
+                  {dayAppointments.map((appt, index) => {
+                    const isLocked = freePlan && index >= FREE_LIMIT;
+                    if (isLocked) {
+                      return (
+                        <div key={appt.id} className="rounded-xl bg-muted p-4 shadow-card flex items-center justify-between opacity-60">
+                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <Lock className="h-4 w-4" />
+                            <span>Agendamento bloqueado</span>
+                          </div>
+                          <Button size="sm" variant="outline" onClick={() => navigate("/assinatura")} className="text-xs">
+                            Fazer Upgrade
+                          </Button>
+                        </div>
+                      );
+                    }
+                    return (
+                      <div key={appt.id} onClick={() => setSelectedAppointment(appt)} className="cursor-pointer">
+                        <AppointmentCard appointment={appt} onUpdate={reload} />
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -146,7 +216,11 @@ export default function Dashboard() {
               </div>
             ) : (
               clients.map((c, i) => (
-                <div key={i} className="rounded-xl bg-card p-4 shadow-card flex items-center justify-between">
+                <div
+                  key={i}
+                  onClick={() => setSelectedClient(c)}
+                  className="rounded-xl bg-card p-4 shadow-card flex items-center justify-between cursor-pointer hover:shadow-card-hover transition-shadow"
+                >
                   <div>
                     <p className="text-sm font-semibold text-foreground">{c.name}</p>
                     <p className="text-xs text-muted-foreground">{c.phone}</p>
@@ -165,16 +239,20 @@ export default function Dashboard() {
             <h3 className="text-sm font-semibold text-foreground">Resumo de Faturamento</h3>
             <div className="grid grid-cols-2 gap-3">
               {[
-                { label: "Hoje", value: revenue.todayCount, sub: "agendamentos" },
-                { label: "Este Mês", value: revenue.monthCount, sub: "agendamentos" },
-                { label: "Total Geral", value: revenue.totalCount, sub: "agendamentos" },
-                { label: "Clientes", value: clients.length, sub: "únicos" },
+                { label: "Hoje", value: revenue.todayCount, sub: "agendamentos", onClick: () => setSummaryModal({ title: "Agendamentos de Hoje", appointments: revenue.todayAppts }) },
+                { label: "Este Mês", value: revenue.monthCount, sub: "agendamentos", onClick: () => setSummaryModal({ title: "Agendamentos do Mês", appointments: revenue.monthAppts }) },
+                { label: "Total Geral", value: revenue.totalCount, sub: "agendamentos", onClick: () => setSummaryModal({ title: "Histórico Completo", appointments: revenue.allAppts }) },
+                { label: "Clientes", value: clients.length, sub: "únicos", onClick: () => setSummaryModal({ title: "Clientes Únicos", clients }) },
               ].map((item, i) => (
-                <div key={i} className="rounded-xl bg-card p-4 shadow-card text-center">
+                <button
+                  key={i}
+                  onClick={item.onClick}
+                  className="rounded-xl bg-card p-4 shadow-card text-center hover:shadow-card-hover transition-shadow"
+                >
                   <p className="text-2xl font-bold text-primary">{item.value}</p>
                   <p className="text-xs font-semibold text-foreground mt-1">{item.label}</p>
                   <p className="text-[10px] text-muted-foreground">{item.sub}</p>
-                </div>
+                </button>
               ))}
             </div>
             {(revenue.todayRevenue > 0 || revenue.monthRevenue > 0) && (
@@ -205,12 +283,42 @@ export default function Dashboard() {
       <div className="fixed bottom-6 right-6">
         <Button
           size="lg"
-          onClick={() => navigate("/agendar")}
+          onClick={handleNewAppointment}
           className="h-14 w-14 rounded-full gradient-primary shadow-lg hover:shadow-xl transition-all p-0"
         >
           <Plus className="h-6 w-6" />
         </Button>
       </div>
+
+      {/* Modals */}
+      {selectedAppointment && (
+        <AppointmentDetailModal
+          appointment={selectedAppointment}
+          open={!!selectedAppointment}
+          onClose={() => setSelectedAppointment(null)}
+          onDelete={handleDeleteAppointment}
+          onEdit={handleEditAppointment}
+        />
+      )}
+
+      {selectedClient && (
+        <ClientDetailModal
+          client={selectedClient}
+          appointments={appointments}
+          open={!!selectedClient}
+          onClose={() => setSelectedClient(null)}
+        />
+      )}
+
+      {summaryModal && (
+        <SummaryDetailModal
+          title={summaryModal.title}
+          appointments={summaryModal.appointments}
+          clients={summaryModal.clients}
+          open={!!summaryModal}
+          onClose={() => setSummaryModal(null)}
+        />
+      )}
     </div>
   );
 }
