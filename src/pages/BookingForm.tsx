@@ -192,7 +192,7 @@ export default function BookingForm() {
                   mode="single"
                   selected={date}
                   onSelect={(d) => { setDate(d); setTime(""); }}
-                  disabled={(d) => d < new Date(new Date().setHours(0, 0, 0, 0))}
+                  disabled={(d) => d < new Date(new Date().setHours(0, 0, 0, 0)) || !settings.workDays.includes(d.getDay())}
                   initialFocus
                   className="p-3 pointer-events-auto"
                 />
