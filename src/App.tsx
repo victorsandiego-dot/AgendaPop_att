@@ -7,6 +7,7 @@ import { getSelectedBranch } from "@/lib/branches";
 import Dashboard from "./pages/Dashboard";
 import BookingForm from "./pages/BookingForm";
 import Settings from "./pages/Settings";
+import Subscription from "./pages/Subscription";
 import Onboarding from "./pages/Onboarding";
 import NotFound from "./pages/NotFound";
 
@@ -29,6 +30,7 @@ const App = () => (
           <Route path="/" element={<RequireBranch><Dashboard /></RequireBranch>} />
           <Route path="/agendar" element={<RequireBranch><BookingForm /></RequireBranch>} />
           <Route path="/configuracoes" element={<RequireBranch><Settings /></RequireBranch>} />
+          <Route path="/assinatura" element={<RequireBranch><Subscription /></RequireBranch>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
