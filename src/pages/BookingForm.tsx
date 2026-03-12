@@ -35,7 +35,15 @@ export default function BookingForm() {
   const [extraField, setExtraField] = useState("");
   const [confirmed, setConfirmed] = useState(false);
 
+  const settings = getSettings();
   const bookedTimes = date ? getBookedTimes(format(date, "yyyy-MM-dd")) : [];
+
+  // Filtra slots pelo horário de atendimento e dia da semana
+  const availableSlots = TIME_SLOTS.filter((slot) => {
+    if (slot < settings.workStartTime || slot >= settings.workEndTime) return false;
+    if (date && !settings.workDays.includes(date.getDay())) return false;
+    return true;
+  });
 
   const canSubmit = name.trim() && phone.trim() && service && date && time;
 
