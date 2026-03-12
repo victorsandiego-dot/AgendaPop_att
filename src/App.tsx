@@ -28,6 +28,7 @@ const App = () => (
           <Route path="/onboarding" element={<Onboarding />} />
           <Route path="/" element={<RequireBranch><Dashboard /></RequireBranch>} />
           <Route path="/agendar" element={<RequireBranch><BookingForm /></RequireBranch>} />
+          <Route path="/configuracoes" element={<RequireBranch><Settings /></RequireBranch>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

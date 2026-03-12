@@ -45,11 +45,19 @@ export default function Dashboard() {
                 Agenda Inteligente
               </h1>
             </div>
-            {newCount > 0 && (
-              <span className="rounded-full bg-primary-foreground/20 px-3 py-1 text-xs font-bold text-primary-foreground">
-                {newCount} novo{newCount > 1 ? "s" : ""}
-              </span>
-            )}
+            <div className="flex items-center gap-2">
+              {newCount > 0 && (
+                <span className="rounded-full bg-primary-foreground/20 px-3 py-1 text-xs font-bold text-primary-foreground">
+                  {newCount} novo{newCount > 1 ? "s" : ""}
+                </span>
+              )}
+              <button
+                onClick={() => navigate("/configuracoes")}
+                className="rounded-full bg-primary-foreground/20 p-2 hover:bg-primary-foreground/30 transition-colors"
+              >
+                <Settings className="h-4 w-4 text-primary-foreground" />
+              </button>
+            </div>
           </div>
         </div>
       </header>

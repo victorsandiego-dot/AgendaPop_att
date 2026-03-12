@@ -205,7 +205,7 @@ export default function BookingForm() {
             <div className="space-y-1.5">
               <label className="text-sm font-medium text-foreground">Horário</label>
               <div className="grid grid-cols-4 gap-2">
-                {TIME_SLOTS.map((slot) => {
+                {availableSlots.map((slot) => {
                   const booked = bookedTimes.includes(slot);
                   return (
                     <button
