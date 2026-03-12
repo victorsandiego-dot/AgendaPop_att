@@ -19,6 +19,7 @@ import {
   TIME_SLOTS,
 } from "@/lib/appointments";
 import { getSelectedBranch, getBranchConfig } from "@/lib/branches";
+import { getSettings } from "@/lib/settings";
 
 export default function BookingForm() {
   const navigate = useNavigate();
