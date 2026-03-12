@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { BRANCHES, setSelectedBranch, setCustomBranchData, type BranchType } from "@/lib/branches";
 import { cn } from "@/lib/utils";
-import { Sparkles, Plus, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
+import agendaPopIcon from "@/assets/agendapop-icon.png";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
