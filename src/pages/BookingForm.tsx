@@ -19,6 +19,7 @@ import {
   TIME_SLOTS,
 } from "@/lib/appointments";
 import { getSelectedBranch, getBranchConfig } from "@/lib/branches";
+import { getSettings } from "@/lib/settings";
 
 export default function BookingForm() {
   const navigate = useNavigate();
@@ -34,7 +35,15 @@ export default function BookingForm() {
   const [extraField, setExtraField] = useState("");
   const [confirmed, setConfirmed] = useState(false);
 
+  const settings = getSettings();
   const bookedTimes = date ? getBookedTimes(format(date, "yyyy-MM-dd")) : [];
+
+  // Filtra slots pelo horário de atendimento e dia da semana
+  const availableSlots = TIME_SLOTS.filter((slot) => {
+    if (slot < settings.workStartTime || slot >= settings.workEndTime) return false;
+    if (date && !settings.workDays.includes(date.getDay())) return false;
+    return true;
+  });
 
   const canSubmit = name.trim() && phone.trim() && service && date && time;
 
@@ -183,7 +192,7 @@ export default function BookingForm() {
                   mode="single"
                   selected={date}
                   onSelect={(d) => { setDate(d); setTime(""); }}
-                  disabled={(d) => d < new Date(new Date().setHours(0, 0, 0, 0))}
+                  disabled={(d) => d < new Date(new Date().setHours(0, 0, 0, 0)) || !settings.workDays.includes(d.getDay())}
                   initialFocus
                   className="p-3 pointer-events-auto"
                 />
@@ -196,7 +205,7 @@ export default function BookingForm() {
             <div className="space-y-1.5">
               <label className="text-sm font-medium text-foreground">Horário</label>
               <div className="grid grid-cols-4 gap-2">
-                {TIME_SLOTS.map((slot) => {
+                {availableSlots.map((slot) => {
                   const booked = bookedTimes.includes(slot);
                   return (
                     <button

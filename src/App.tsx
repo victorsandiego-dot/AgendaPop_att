@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { getSelectedBranch } from "@/lib/branches";
 import Dashboard from "./pages/Dashboard";
 import BookingForm from "./pages/BookingForm";
+import Settings from "./pages/Settings";
 import Onboarding from "./pages/Onboarding";
 import NotFound from "./pages/NotFound";
 
@@ -27,6 +28,7 @@ const App = () => (
           <Route path="/onboarding" element={<Onboarding />} />
           <Route path="/" element={<RequireBranch><Dashboard /></RequireBranch>} />
           <Route path="/agendar" element={<RequireBranch><BookingForm /></RequireBranch>} />
+          <Route path="/configuracoes" element={<RequireBranch><Settings /></RequireBranch>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
