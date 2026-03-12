@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { getSelectedBranch } from "@/lib/branches";
 import Dashboard from "./pages/Dashboard";
 import BookingForm from "./pages/BookingForm";
+import Settings from "./pages/Settings";
 import Onboarding from "./pages/Onboarding";
 import NotFound from "./pages/NotFound";
 
