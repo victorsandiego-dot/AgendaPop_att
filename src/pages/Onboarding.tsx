@@ -114,10 +114,8 @@ export default function Onboarding() {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <div className="gradient-primary px-6 pt-12 pb-16 text-center">
-        <div className="mx-auto w-16 h-16 rounded-2xl bg-primary-foreground/15 flex items-center justify-center mb-4">
-          <Sparkles className="h-8 w-8 text-primary-foreground" />
-        </div>
-        <h1 className="text-2xl font-bold text-primary-foreground mb-2">Agenda Inteligente</h1>
+        <img src={agendaPopIcon} alt="AgendaPop" className="mx-auto h-16 w-16 rounded-2xl mb-4" />
+        <h1 className="text-2xl font-bold text-primary-foreground mb-2">AgendaPop</h1>
         <p className="text-primary-foreground/70 text-sm max-w-xs mx-auto">
           Escolha seu ramo de atuação para personalizar sua experiência
         </p>
