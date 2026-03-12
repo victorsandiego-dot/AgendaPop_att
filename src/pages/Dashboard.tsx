@@ -1,7 +1,7 @@
 import { useState, useCallback } from "react";
 import { format, addWeeks, subWeeks } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { CalendarDays, ChevronLeft, ChevronRight, Plus, Users, TrendingUp, BarChart3 } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Plus, Users, TrendingUp, BarChart3, Settings } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { getAppointments, getUniqueClients, getRevenueSummary, type Appointment } from "@/lib/appointments";
 import { getSelectedBranch, getBranchConfig } from "@/lib/branches";
