@@ -1,11 +1,13 @@
-import { useState, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { format, addWeeks, subWeeks } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { ChevronLeft, ChevronRight, Plus, Users, TrendingUp, BarChart3, Settings, Lock, Crown, CalendarDays } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Users, TrendingUp, BarChart3, Settings, Lock, Crown, CalendarDays, LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { getAppointments, getUniqueClients, getRevenueSummary, deleteAppointment, type Appointment } from "@/lib/appointments";
-import { getSelectedBranch, getBranchConfig } from "@/lib/branches";
-import { isFreePlan, hasReachedLimit, getPlanConfig, getCurrentPlan } from "@/lib/subscription";
+import { getBranchConfig } from "@/lib/branches";
+import { isFreePlan, hasReachedLimit, getPlanConfig } from "@/lib/subscription";
+import { getSettings, type ProfessionalSettings } from "@/lib/settings";
+import { useAuth } from "@/contexts/AuthContext";
 import { WeeklyCalendar } from "@/components/WeeklyCalendar";
 import { AppointmentCard } from "@/components/AppointmentCard";
 import { AppointmentDetailModal } from "@/components/AppointmentDetailModal";
@@ -16,43 +18,62 @@ import { useToast } from "@/hooks/use-toast";
 import agendaPopIcon from "@/assets/agendapop-icon.png";
 
 export default function Dashboard() {
+  const { user, signOut } = useAuth();
+  const userId = user?.id || '';
   const [selectedDate, setSelectedDate] = useState(new Date());
-  const [appointments, setAppointments] = useState<Appointment[]>(getAppointments);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [settings, setSettings] = useState<ProfessionalSettings | null>(null);
+  const [clients, setClients] = useState<{ name: string; phone: string; count: number }[]>([]);
+  const [revenue, setRevenue] = useState<any>(null);
   const [activeTab, setActiveTab] = useState<"agenda" | "clientes" | "resumo" | "assinatura">("agenda");
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
   const [selectedClient, setSelectedClient] = useState<{ name: string; phone: string; count: number } | null>(null);
   const [summaryModal, setSummaryModal] = useState<{ title: string; appointments?: Appointment[]; clients?: { name: string; phone: string; count: number }[] } | null>(null);
+  const [reachedLimit, setReachedLimit] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  const branch = getSelectedBranch();
-  const branchConfig = branch ? getBranchConfig(branch) : null;
+  const branchConfig = settings ? getBranchConfig(settings.branchType, settings.customBranchData) : null;
   const BranchIcon = branchConfig?.icon;
-  const freePlan = isFreePlan();
-  const planConfig = getPlanConfig(getCurrentPlan());
+  const freePlan = settings ? isFreePlan(settings.plan) : true;
+  const planConfig = settings ? getPlanConfig((settings.plan as any) || 'bronze') : getPlanConfig('bronze');
 
-  const reload = useCallback(() => setAppointments(getAppointments()), []);
+  const reload = useCallback(async () => {
+    if (!userId) return;
+    const [appts, cls, rev, sett] = await Promise.all([
+      getAppointments(userId),
+      getUniqueClients(userId),
+      getRevenueSummary(userId),
+      getSettings(userId),
+    ]);
+    setAppointments(appts);
+    setClients(cls);
+    setRevenue(rev);
+    setSettings(sett);
+    const limit = await hasReachedLimit(userId, sett.plan);
+    setReachedLimit(limit);
+  }, [userId]);
+
+  useEffect(() => { reload(); }, [reload]);
 
   const dayAppointments = appointments
     .filter((a) => a.date === format(selectedDate, "yyyy-MM-dd"))
     .sort((a, b) => a.time.localeCompare(b.time));
 
   const newCount = appointments.filter((a) => a.isNew).length;
-  const clients = getUniqueClients();
-  const revenue = getRevenueSummary();
 
-  const handleDeleteAppointment = (id: string) => {
-    deleteAppointment(id);
+  const handleDeleteAppointment = async (id: string) => {
+    await deleteAppointment(id);
     reload();
   };
 
-  const handleEditAppointment = (appt: Appointment) => {
+  const handleEditAppointment = (_appt: Appointment) => {
     setSelectedAppointment(null);
     toast({ title: "Em breve!", description: "A edição de agendamentos estará disponível em breve." });
   };
 
   const handleNewAppointment = () => {
-    if (freePlan && hasReachedLimit()) {
+    if (freePlan && reachedLimit) {
       toast({
         title: "Limite atingido!",
         description: "Você atingiu o limite do plano gratuito. Faça upgrade para continuar agendando.",
@@ -93,6 +114,12 @@ export default function Dashboard() {
               >
                 <Settings className="h-4 w-4 text-primary-foreground" />
               </button>
+              <button
+                onClick={async () => { await signOut(); navigate("/login"); }}
+                className="rounded-full bg-primary-foreground/20 p-2 hover:bg-primary-foreground/30 transition-colors"
+              >
+                <LogOut className="h-4 w-4 text-primary-foreground" />
+              </button>
             </div>
           </div>
         </div>
@@ -124,7 +151,7 @@ export default function Dashboard() {
       </div>
 
       {/* Free plan warning */}
-      {freePlan && hasReachedLimit() && (
+      {freePlan && reachedLimit && (
         <div className="mx-auto max-w-lg px-4 mb-4">
           <div className="rounded-xl bg-warning/10 border border-warning/30 p-4 text-center space-y-2">
             <p className="text-sm font-semibold text-foreground">
@@ -141,7 +168,6 @@ export default function Dashboard() {
       <main className="mx-auto max-w-lg px-4 space-y-5 pb-24">
         {activeTab === "agenda" && (
           <>
-            {/* Calendar Card */}
             <div className="rounded-2xl bg-card p-4 shadow-card space-y-3">
               <div className="flex items-center justify-between">
                 <button onClick={() => setSelectedDate((d) => subWeeks(d, 1))}>
@@ -161,7 +187,6 @@ export default function Dashboard() {
               />
             </div>
 
-            {/* Day appointments */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-foreground">
@@ -196,7 +221,7 @@ export default function Dashboard() {
                     }
                     return (
                       <div key={appt.id} onClick={() => setSelectedAppointment(appt)} className="cursor-pointer">
-                        <AppointmentCard appointment={appt} onUpdate={reload} />
+                        <AppointmentCard appointment={appt} onUpdate={reload} plan={settings?.plan || 'bronze'} />
                       </div>
                     );
                   })}
@@ -234,7 +259,7 @@ export default function Dashboard() {
           </div>
         )}
 
-        {activeTab === "resumo" && (
+        {activeTab === "resumo" && revenue && (
           <div className="space-y-4">
             <h3 className="text-sm font-semibold text-foreground">Resumo de Faturamento</h3>
             <div className="grid grid-cols-2 gap-3">
@@ -298,6 +323,7 @@ export default function Dashboard() {
           onClose={() => setSelectedAppointment(null)}
           onDelete={handleDeleteAppointment}
           onEdit={handleEditAppointment}
+          plan={settings?.plan || 'bronze'}
         />
       )}
 

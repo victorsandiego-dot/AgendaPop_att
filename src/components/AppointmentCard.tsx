@@ -1,24 +1,28 @@
 import { Clock, User, Scissors, MessageCircle, Sparkles } from "lucide-react";
 import { type Appointment, generateWhatsAppLink, markAsSeen } from "@/lib/appointments";
+import { isFreePlan } from "@/lib/subscription";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
 interface AppointmentCardProps {
   appointment: Appointment;
   onUpdate: () => void;
+  plan: string;
 }
 
-export function AppointmentCard({ appointment, onUpdate }: AppointmentCardProps) {
+export function AppointmentCard({ appointment, onUpdate, plan }: AppointmentCardProps) {
   const whatsAppUrl = generateWhatsAppLink(appointment);
   const { toast } = useToast();
+  const freePlan = isFreePlan(plan);
 
-  const handleMarkSeen = () => {
-    markAsSeen(appointment.id);
+  const handleMarkSeen = async () => {
+    await markAsSeen(appointment.id);
     onUpdate();
   };
 
   const handleWhatsAppClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    // Abre em nova aba usando navegação de nível superior
+    e.stopPropagation();
+    if (freePlan) return;
     window.open(whatsAppUrl, "_blank", "noopener,noreferrer");
     toast({
       title: "Lembrete enviado!",
@@ -35,7 +39,7 @@ export function AppointmentCard({ appointment, onUpdate }: AppointmentCardProps)
     >
       {appointment.isNew && (
         <button
-          onClick={handleMarkSeen}
+          onClick={(e) => { e.stopPropagation(); handleMarkSeen(); }}
           className="absolute -top-2 -right-2 flex items-center gap-1 rounded-full gradient-primary px-2.5 py-1 text-[10px] font-bold text-primary-foreground shadow-md hover:scale-105 transition-transform"
         >
           <Sparkles className="h-3 w-3" />
@@ -59,13 +63,15 @@ export function AppointmentCard({ appointment, onUpdate }: AppointmentCardProps)
           </div>
         </div>
 
-        <button
-          onClick={handleWhatsAppClick}
-          className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium bg-success hover:bg-success/90 text-success-foreground shadow-sm transition-colors"
-        >
-          <MessageCircle className="h-4 w-4" />
-          <span className="hidden sm:inline">Lembrete</span>
-        </button>
+        {!freePlan && (
+          <button
+            onClick={handleWhatsAppClick}
+            className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium bg-success hover:bg-success/90 text-success-foreground shadow-sm transition-colors"
+          >
+            <MessageCircle className="h-4 w-4" />
+            <span className="hidden sm:inline">Lembrete</span>
+          </button>
+        )}
       </div>
     </div>
   );
