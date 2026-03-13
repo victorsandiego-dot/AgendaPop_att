@@ -1,8 +1,10 @@
-import { useState } from "react";
-import { ArrowLeft, Check, Crown, Lock, Gem, Award, Shield } from "lucide-react";
+import { useState, useEffect } from "react";
+import { ArrowLeft, Check, Crown, Gem, Award, Shield } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { PLANS, getCurrentPlan, setCurrentPlan, type PlanType } from "@/lib/subscription";
+import { PLANS, getPlanConfig, updatePlan, type PlanType } from "@/lib/subscription";
+import { getSettings } from "@/lib/settings";
+import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -16,11 +18,20 @@ const PLAN_ICONS: Record<PlanType, typeof Crown> = {
 export default function Subscription() {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const [currentPlan, setCurrentPlanState] = useState(getCurrentPlan());
+  const { user } = useAuth();
+  const userId = user?.id || '';
+  const [currentPlan, setCurrentPlan] = useState<PlanType>('bronze');
 
-  const handleSelect = (planId: PlanType) => {
+  useEffect(() => {
+    if (userId) {
+      getSettings(userId).then((s) => setCurrentPlan((s.plan as PlanType) || 'bronze'));
+    }
+  }, [userId]);
+
+  const handleSelect = async (planId: PlanType) => {
+    if (!userId) return;
+    await updatePlan(userId, planId);
     setCurrentPlan(planId);
-    setCurrentPlanState(planId);
     toast({
       title: `Plano ${planId.charAt(0).toUpperCase() + planId.slice(1)} ativado!`,
       description: planId === "bronze" ? "Você está no plano gratuito." : "Obrigado! Seu plano foi atualizado.",

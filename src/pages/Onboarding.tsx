@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { BRANCHES, setSelectedBranch, setCustomBranchData, type BranchType } from "@/lib/branches";
+import { BRANCHES, getBranchConfig, type BranchType } from "@/lib/branches";
+import { saveSettings } from "@/lib/settings";
+import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { Plus, X } from "lucide-react";
 import agendaPopIcon from "@/assets/agendapop-icon.png";
@@ -11,33 +13,36 @@ export default function Onboarding() {
   const [selected, setSelected] = useState<BranchType | null>(null);
   const [step, setStep] = useState<"select" | "custom">("select");
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const userId = user?.id || '';
 
-  // Custom branch state
   const [customName, setCustomName] = useState("");
   const [customServices, setCustomServices] = useState<string[]>([]);
   const [newService, setNewService] = useState("");
   const [customExtraLabel, setCustomExtraLabel] = useState("");
   const [customExtraPlaceholder, setCustomExtraPlaceholder] = useState("");
 
-  const handleContinue = () => {
-    if (!selected) return;
+  const handleContinue = async () => {
+    if (!selected || !userId) return;
     if (selected === "outros") {
       setStep("custom");
       return;
     }
-    setSelectedBranch(selected);
+    await saveSettings(userId, { branchType: selected });
     navigate("/");
   };
 
-  const handleCustomContinue = () => {
-    if (!customName.trim()) return;
-    setCustomBranchData({
-      branchName: customName.trim(),
-      services: customServices,
-      extraFieldLabel: customExtraLabel.trim(),
-      extraFieldPlaceholder: customExtraPlaceholder.trim(),
+  const handleCustomContinue = async () => {
+    if (!customName.trim() || !userId) return;
+    await saveSettings(userId, {
+      branchType: "outros",
+      customBranchData: {
+        branchName: customName.trim(),
+        services: customServices,
+        extraFieldLabel: customExtraLabel.trim(),
+        extraFieldPlaceholder: customExtraPlaceholder.trim(),
+      },
     });
-    setSelectedBranch("outros");
     navigate("/");
   };
 

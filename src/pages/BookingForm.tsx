@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { ArrowLeft, CalendarDays, Check } from "lucide-react";
@@ -18,15 +18,16 @@ import {
   getBookedTimes,
   TIME_SLOTS,
 } from "@/lib/appointments";
-import { getSelectedBranch, getBranchConfig } from "@/lib/branches";
-import { getSettings } from "@/lib/settings";
+import { getBranchConfig } from "@/lib/branches";
+import { getSettings, type ProfessionalSettings } from "@/lib/settings";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function BookingForm() {
   const navigate = useNavigate();
-  const branch = getSelectedBranch();
-  const branchConfig = branch ? getBranchConfig(branch) : null;
-  const services = branchConfig?.services || ["Consulta", "Outro"];
+  const { user } = useAuth();
+  const userId = user?.id || '';
 
+  const [settings, setSettings] = useState<ProfessionalSettings | null>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [service, setService] = useState("");
@@ -34,22 +35,34 @@ export default function BookingForm() {
   const [time, setTime] = useState("");
   const [extraField, setExtraField] = useState("");
   const [confirmed, setConfirmed] = useState(false);
+  const [bookedTimes, setBookedTimes] = useState<string[]>([]);
 
-  const settings = getSettings();
-  const bookedTimes = date ? getBookedTimes(format(date, "yyyy-MM-dd")) : [];
+  useEffect(() => {
+    if (userId) {
+      getSettings(userId).then(setSettings);
+    }
+  }, [userId]);
 
-  // Filtra slots pelo horário de atendimento e dia da semana
-  const availableSlots = TIME_SLOTS.filter((slot) => {
+  useEffect(() => {
+    if (userId && date) {
+      getBookedTimes(userId, format(date, "yyyy-MM-dd")).then(setBookedTimes);
+    }
+  }, [userId, date]);
+
+  const branchConfig = settings ? getBranchConfig(settings.branchType, settings.customBranchData) : null;
+  const services = branchConfig?.services || ["Consulta", "Outro"];
+
+  const availableSlots = settings ? TIME_SLOTS.filter((slot) => {
     if (slot < settings.workStartTime || slot >= settings.workEndTime) return false;
     if (date && !settings.workDays.includes(date.getDay())) return false;
     return true;
-  });
+  }) : TIME_SLOTS;
 
   const canSubmit = name.trim() && phone.trim() && service && date && time;
 
-  const handleSubmit = () => {
-    if (!canSubmit || !date) return;
-    saveAppointment({
+  const handleSubmit = async () => {
+    if (!canSubmit || !date || !userId) return;
+    await saveAppointment(userId, {
       clientName: name.trim(),
       clientPhone: phone.trim(),
       service,
@@ -79,11 +92,6 @@ export default function BookingForm() {
             <p className="text-muted-foreground text-sm">
               Serviço: <span className="font-semibold text-foreground">{service}</span>
             </p>
-            {extraField && (
-              <p className="text-muted-foreground text-sm">
-                {branchConfig?.extraFieldLabel}: <span className="font-semibold text-foreground">{extraField}</span>
-              </p>
-            )}
           </div>
           <div className="flex flex-col gap-3">
             <Button onClick={() => navigate("/")} className="gradient-primary">
@@ -118,19 +126,16 @@ export default function BookingForm() {
 
       <main className="mx-auto max-w-lg px-4 -mt-3 pb-8 space-y-5">
         <div className="rounded-2xl bg-card p-5 shadow-card space-y-5">
-          {/* Name */}
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground">Nome do Cliente</label>
             <Input placeholder="Digite o nome" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} />
           </div>
 
-          {/* Phone */}
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground">WhatsApp</label>
             <Input placeholder="(11) 99999-9999" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} />
           </div>
 
-          {/* Service */}
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground">Serviço</label>
             <div className="flex flex-wrap gap-2">
@@ -151,11 +156,10 @@ export default function BookingForm() {
             </div>
           </div>
 
-          {/* Extra field per branch */}
-          {branchConfig && (
+          {branchConfig?.extraFieldLabel && (
             <div className="space-y-1.5">
               <label className="text-sm font-medium text-foreground">{branchConfig.extraFieldLabel}</label>
-              {branch === "manutencao" ? (
+              {settings?.branchType === "manutencao" ? (
                 <Textarea
                   placeholder={branchConfig.extraFieldPlaceholder}
                   value={extraField}
@@ -174,7 +178,6 @@ export default function BookingForm() {
             </div>
           )}
 
-          {/* Date */}
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground">Data</label>
             <Popover>
@@ -192,7 +195,7 @@ export default function BookingForm() {
                   mode="single"
                   selected={date}
                   onSelect={(d) => { setDate(d); setTime(""); }}
-                  disabled={(d) => d < new Date(new Date().setHours(0, 0, 0, 0)) || !settings.workDays.includes(d.getDay())}
+                  disabled={(d) => d < new Date(new Date().setHours(0, 0, 0, 0)) || (settings ? !settings.workDays.includes(d.getDay()) : false)}
                   initialFocus
                   className="p-3 pointer-events-auto"
                 />
@@ -200,7 +203,6 @@ export default function BookingForm() {
             </Popover>
           </div>
 
-          {/* Time Slots */}
           {date && (
             <div className="space-y-1.5">
               <label className="text-sm font-medium text-foreground">Horário</label>

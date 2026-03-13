@@ -1,10 +1,8 @@
-import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
 import { User, Phone, Scissors, CalendarDays, Clock, FileText, MessageCircle, Pencil, Trash2, X } from "lucide-react";
 import { type Appointment, generateWhatsAppLink, formatDateBR } from "@/lib/appointments";
+import { isFreePlan } from "@/lib/subscription";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { isFreePlan } from "@/lib/subscription";
 import { PremiumLock } from "@/components/PremiumLock";
 
 interface Props {
@@ -13,11 +11,12 @@ interface Props {
   onClose: () => void;
   onDelete: (id: string) => void;
   onEdit: (appointment: Appointment) => void;
+  plan: string;
 }
 
-export function AppointmentDetailModal({ appointment, open, onClose, onDelete, onEdit }: Props) {
+export function AppointmentDetailModal({ appointment, open, onClose, onDelete, onEdit, plan }: Props) {
   const { toast } = useToast();
-  const freePlan = isFreePlan();
+  const freePlan = isFreePlan(plan);
 
   if (!open) return null;
 

@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ArrowLeft, Save, Building2, Phone, Clock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { getSettings, saveSettings, type ProfessionalSettings } from "@/lib/settings";
+import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -17,22 +18,33 @@ const DAYS = [
   { value: 6, label: "Sáb" },
 ];
 
-export default function Settings() {
+export default function SettingsPage() {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const [settings, setSettings] = useState<ProfessionalSettings>(getSettings);
+  const { user } = useAuth();
+  const userId = user?.id || '';
+  const [settings, setSettingsState] = useState<ProfessionalSettings | null>(null);
+
+  useEffect(() => {
+    if (userId) {
+      getSettings(userId).then(setSettingsState);
+    }
+  }, [userId]);
+
+  if (!settings) return null;
 
   const toggleDay = (day: number) => {
-    setSettings((s) => ({
+    setSettingsState((s) => s ? ({
       ...s,
       workDays: s.workDays.includes(day)
         ? s.workDays.filter((d) => d !== day)
         : [...s.workDays, day].sort(),
-    }));
+    }) : s);
   };
 
-  const handleSave = () => {
-    saveSettings(settings);
+  const handleSave = async () => {
+    if (!userId || !settings) return;
+    await saveSettings(userId, settings);
     toast({ title: "Configurações salvas!", description: "Suas preferências foram atualizadas." });
   };
 
@@ -52,7 +64,6 @@ export default function Settings() {
       </header>
 
       <main className="mx-auto max-w-lg px-4 -mt-3 pb-8 space-y-5">
-        {/* Business Info */}
         <div className="rounded-2xl bg-card p-5 shadow-card space-y-5">
           <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <Building2 className="h-4 w-4 text-primary" />
@@ -64,7 +75,7 @@ export default function Settings() {
             <Input
               placeholder="Ex: Barbearia do João"
               value={settings.businessName}
-              onChange={(e) => setSettings((s) => ({ ...s, businessName: e.target.value }))}
+              onChange={(e) => setSettingsState((s) => s ? ({ ...s, businessName: e.target.value }) : s)}
               maxLength={100}
             />
           </div>
@@ -78,7 +89,7 @@ export default function Settings() {
               placeholder="11999999999"
               value={settings.whatsappNumber}
               onChange={(e) =>
-                setSettings((s) => ({ ...s, whatsappNumber: e.target.value.replace(/\D/g, "") }))
+                setSettingsState((s) => s ? ({ ...s, whatsappNumber: e.target.value.replace(/\D/g, "") }) : s)
               }
               maxLength={13}
             />
@@ -88,7 +99,6 @@ export default function Settings() {
           </div>
         </div>
 
-        {/* Working Hours */}
         <div className="rounded-2xl bg-card p-5 shadow-card space-y-5">
           <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <Clock className="h-4 w-4 text-primary" />
@@ -121,7 +131,7 @@ export default function Settings() {
               <Input
                 type="time"
                 value={settings.workStartTime}
-                onChange={(e) => setSettings((s) => ({ ...s, workStartTime: e.target.value }))}
+                onChange={(e) => setSettingsState((s) => s ? ({ ...s, workStartTime: e.target.value }) : s)}
               />
             </div>
             <div className="space-y-1.5">
@@ -129,7 +139,7 @@ export default function Settings() {
               <Input
                 type="time"
                 value={settings.workEndTime}
-                onChange={(e) => setSettings((s) => ({ ...s, workEndTime: e.target.value }))}
+                onChange={(e) => setSettingsState((s) => s ? ({ ...s, workEndTime: e.target.value }) : s)}
               />
             </div>
           </div>
