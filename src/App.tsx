@@ -11,6 +11,7 @@ import Subscription from "./pages/Subscription";
 import Onboarding from "./pages/Onboarding";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
+import PublicBooking from "./pages/PublicBooking";
 import NotFound from "./pages/NotFound";
 import { useEffect, useState } from "react";
 import { getSettings } from "@/lib/settings";
@@ -38,7 +39,6 @@ function RequireOnboarded({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!user || loading) return;
     getSettings(user.id).then((s) => {
-      // If businessName is empty, user hasn't completed onboarding
       setNeedsOnboarding(!s.businessName);
       setChecking(false);
     });
@@ -71,6 +71,7 @@ const AppRoutes = () => (
       <Route path="/onboarding" element={<RequireAuth><Onboarding /></RequireAuth>} />
       <Route path="/" element={<RequireOnboarded><Dashboard /></RequireOnboarded>} />
       <Route path="/agendar" element={<RequireOnboarded><BookingForm /></RequireOnboarded>} />
+      <Route path="/agendar/:username" element={<PublicBooking />} />
       <Route path="/configuracoes" element={<RequireOnboarded><Settings /></RequireOnboarded>} />
       <Route path="/assinatura" element={<RequireOnboarded><Subscription /></RequireOnboarded>} />
       <Route path="*" element={<NotFound />} />

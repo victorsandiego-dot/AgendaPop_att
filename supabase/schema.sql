@@ -2,7 +2,7 @@
 -- Run this in your Supabase SQL Editor
 
 -- Profiles table (one per user)
-create table public.profiles (
+create table if not exists public.profiles (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references auth.users(id) on delete cascade not null unique,
   business_name text not null default '',
@@ -14,6 +14,10 @@ create table public.profiles (
   work_end_time text not null default '18:00',
   plan text not null default 'bronze',
   username text unique,
+  description text,
+  instagram_url text,
+  maps_url text,
+  portfolio_images text[] default '{}',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -42,7 +46,7 @@ create policy "Public can read profiles by username"
   using (username is not null);
 
 -- Appointments table
-create table public.appointments (
+create table if not exists public.appointments (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references auth.users(id) on delete cascade not null,
   client_name text not null,
@@ -78,7 +82,7 @@ create policy "Anon can read appointment times"
   using (true);
 
 -- Waitlist table
-create table public.waitlist (
+create table if not exists public.waitlist (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references auth.users(id) on delete cascade not null,
   client_name text not null,
@@ -96,8 +100,14 @@ create policy "Users can manage own waitlist"
   using (user_id = auth.uid())
   with check (user_id = auth.uid());
 
+-- Anon can insert into waitlist (public booking page)
+create policy "Anon can join waitlist"
+  on public.waitlist for insert
+  to anon
+  with check (true);
+
 -- Payments table
-create table public.payments (
+create table if not exists public.payments (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references auth.users(id) on delete cascade not null,
   plan text not null,
@@ -121,7 +131,7 @@ create policy "Users can insert own payments"
   with check (user_id = auth.uid());
 
 -- Notifications table
-create table public.notifications (
+create table if not exists public.notifications (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references auth.users(id) on delete cascade not null,
   type text not null,
