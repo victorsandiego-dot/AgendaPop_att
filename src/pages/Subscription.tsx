@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
-import { ArrowLeft, Check, Crown, Gem, Award, Shield } from "lucide-react";
+import { ArrowLeft, Check, Crown, Gem, Award, Shield, CreditCard } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { PLANS, getPlanConfig, updatePlan, type PlanType } from "@/lib/subscription";
+import { PLANS, getPlanConfig, type PlanType } from "@/lib/subscription";
 import { getSettings } from "@/lib/settings";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/lib/supabase";
 
 const PLAN_ICONS: Record<PlanType, typeof Crown> = {
   bronze: Shield,
@@ -21,6 +22,7 @@ export default function Subscription() {
   const { user } = useAuth();
   const userId = user?.id || '';
   const [currentPlan, setCurrentPlan] = useState<PlanType>('bronze');
+  const [loadingPlan, setLoadingPlan] = useState<PlanType | null>(null);
 
   useEffect(() => {
     if (userId) {
@@ -28,14 +30,50 @@ export default function Subscription() {
     }
   }, [userId]);
 
-  const handleSelect = async (planId: PlanType) => {
+  const handleCheckout = async (plan: PlanType) => {
     if (!userId) return;
-    await updatePlan(userId, planId);
-    setCurrentPlan(planId);
-    toast({
-      title: `Plano ${planId.charAt(0).toUpperCase() + planId.slice(1)} ativado!`,
-      description: planId === "bronze" ? "Você está no plano gratuito." : "Obrigado! Seu plano foi atualizado.",
-    });
+
+    const planConfig = getPlanConfig(plan);
+    if (plan === 'bronze') {
+      // Downgrade to free
+      await supabase.from('profiles').update({ plan: 'bronze' }).eq('user_id', userId);
+      setCurrentPlan('bronze');
+      toast({ title: "Plano alterado", description: "Você voltou para o plano gratuito." });
+      return;
+    }
+
+    setLoadingPlan(plan);
+
+    try {
+      // Call edge function to create Mercado Pago checkout
+      const { data, error } = await supabase.functions.invoke('create-checkout', {
+        body: {
+          plan_id: plan,
+          plan_name: planConfig.name,
+          price: planConfig.priceValue,
+          user_id: userId,
+          user_email: user?.email || '',
+        },
+      });
+
+      if (error) throw error;
+
+      if (data?.init_point) {
+        // Redirect to Mercado Pago checkout
+        window.location.href = data.init_point;
+      } else {
+        throw new Error('No checkout URL returned');
+      }
+    } catch (err: any) {
+      console.error('Checkout error:', err);
+      toast({
+        title: "Erro no checkout",
+        description: "Não foi possível iniciar o pagamento. Tente novamente.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoadingPlan(null);
+    }
   };
 
   return (
@@ -55,9 +93,16 @@ export default function Subscription() {
       </header>
 
       <main className="mx-auto max-w-lg px-4 -mt-3 pb-8 space-y-4">
+        {/* Payment methods info */}
+        <div className="rounded-xl bg-card p-3 shadow-card flex items-center gap-2 text-xs text-muted-foreground">
+          <CreditCard className="h-4 w-4 text-primary shrink-0" />
+          Pagamento via Mercado Pago: Pix, Cartão de Crédito ou Boleto
+        </div>
+
         {PLANS.map((plan) => {
           const Icon = PLAN_ICONS[plan.id];
           const isCurrent = currentPlan === plan.id;
+          const isLoading = loadingPlan === plan.id;
 
           return (
             <div
@@ -102,7 +147,8 @@ export default function Subscription() {
                   </ul>
                   {!isCurrent && (
                     <Button
-                      onClick={() => handleSelect(plan.id)}
+                      onClick={() => handleCheckout(plan.id)}
+                      disabled={isLoading}
                       className={cn(
                         "mt-4 w-full text-sm font-semibold",
                         plan.highlight ? "gradient-primary" : ""
@@ -110,7 +156,13 @@ export default function Subscription() {
                       variant={plan.highlight ? "default" : "outline"}
                       size="sm"
                     >
-                      {plan.id === "bronze" ? "Usar Grátis" : "Selecionar Plano"}
+                      {isLoading ? (
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current" />
+                      ) : plan.id === "bronze" ? (
+                        "Usar Grátis"
+                      ) : (
+                        "Assinar Plano"
+                      )}
                     </Button>
                   )}
                 </div>
