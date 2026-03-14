@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
-import { ArrowLeft, Save, Building2, Phone, Clock } from "lucide-react";
+import { ArrowLeft, Save, Building2, Phone, Clock, Scissors, Plus, X, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { getSettings, saveSettings, type ProfessionalSettings } from "@/lib/settings";
+import { BRANCHES, type BranchType } from "@/lib/branches";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -24,14 +25,35 @@ export default function SettingsPage() {
   const { user } = useAuth();
   const userId = user?.id || '';
   const [settings, setSettingsState] = useState<ProfessionalSettings | null>(null);
+  const [services, setServices] = useState<string[]>([]);
+  const [newService, setNewService] = useState("");
+  const [extraLabel, setExtraLabel] = useState("");
+  const [extraPlaceholder, setExtraPlaceholder] = useState("");
 
   useEffect(() => {
     if (userId) {
-      getSettings(userId).then(setSettingsState);
+      getSettings(userId).then((s) => {
+        setSettingsState(s);
+        // Load services from customBranchData or branch defaults
+        const customData = s.customBranchData as Record<string, any> | null;
+        if (customData?.services && Array.isArray(customData.services)) {
+          setServices(customData.services);
+        } else {
+          const branch = BRANCHES.find(b => b.id === s.branchType);
+          setServices(branch?.services || []);
+        }
+        if (s.branchType === 'outros' && customData) {
+          setExtraLabel(customData.extraFieldLabel || '');
+          setExtraPlaceholder(customData.extraFieldPlaceholder || '');
+        }
+      });
     }
   }, [userId]);
 
   if (!settings) return null;
+
+  const branchConfig = BRANCHES.find(b => b.id === settings.branchType);
+  const BranchIcon = branchConfig?.icon || Scissors;
 
   const toggleDay = (day: number) => {
     setSettingsState((s) => s ? ({
@@ -42,9 +64,35 @@ export default function SettingsPage() {
     }) : s);
   };
 
+  const addService = () => {
+    const s = newService.trim();
+    if (s && !services.includes(s)) {
+      setServices(prev => [...prev, s]);
+      setNewService("");
+    }
+  };
+
+  const removeService = (service: string) => {
+    setServices(prev => prev.filter(s => s !== service));
+  };
+
   const handleSave = async () => {
     if (!userId || !settings) return;
-    await saveSettings(userId, settings);
+
+    const isCustom = settings.branchType === 'outros';
+    const customBranchData = isCustom
+      ? {
+          ...(settings.customBranchData as Record<string, any> || {}),
+          services,
+          extraFieldLabel: extraLabel,
+          extraFieldPlaceholder: extraPlaceholder,
+        }
+      : { services };
+
+    await saveSettings(userId, {
+      ...settings,
+      customBranchData: customBranchData as Record<string, any>,
+    });
     toast({ title: "Configurações salvas!", description: "Suas preferências foram atualizadas." });
   };
 
@@ -64,6 +112,7 @@ export default function SettingsPage() {
       </header>
 
       <main className="mx-auto max-w-lg px-4 -mt-3 pb-8 space-y-5">
+        {/* Business Info */}
         <div className="rounded-2xl bg-card p-5 shadow-card space-y-5">
           <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <Building2 className="h-4 w-4 text-primary" />
@@ -97,8 +146,77 @@ export default function SettingsPage() {
               Usado nos links de lembrete enviados aos clientes.
             </p>
           </div>
+
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium text-foreground">Ramo de Atuação</label>
+            <div className="flex items-center gap-2 rounded-lg bg-secondary px-3 py-2.5">
+              <BranchIcon className="h-4 w-4 text-primary" />
+              <span className="text-sm font-medium text-foreground">{branchConfig?.label || settings.branchType}</span>
+            </div>
+            <p className="text-[11px] text-muted-foreground">
+              Para mudar o ramo, entre em contato com o suporte.
+            </p>
+          </div>
         </div>
 
+        {/* Services */}
+        <div className="rounded-2xl bg-card p-5 shadow-card space-y-4">
+          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <Sparkles className="h-4 w-4 text-primary" />
+            Serviços Oferecidos
+          </div>
+
+          <div className="flex gap-2">
+            <Input
+              placeholder="Adicionar serviço"
+              value={newService}
+              onChange={(e) => setNewService(e.target.value)}
+              maxLength={50}
+              onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addService())}
+            />
+            <Button type="button" size="sm" onClick={addService} className="gradient-primary px-3 shrink-0">
+              <Plus className="h-4 w-4" />
+            </Button>
+          </div>
+
+          {services.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {services.map((s) => (
+                <span
+                  key={s}
+                  className="flex items-center gap-1 rounded-lg bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary"
+                >
+                  {s}
+                  <button onClick={() => removeService(s)} className="text-primary/50 hover:text-destructive ml-0.5">
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+
+          {settings.branchType === 'outros' && (
+            <div className="space-y-3 pt-2 border-t border-border">
+              <p className="text-xs font-medium text-muted-foreground">Campo Extra do Agendamento</p>
+              <Input
+                placeholder="Rótulo do campo (ex: Estilo preferido)"
+                value={extraLabel}
+                onChange={(e) => setExtraLabel(e.target.value)}
+                maxLength={50}
+              />
+              {extraLabel && (
+                <Input
+                  placeholder="Texto de exemplo"
+                  value={extraPlaceholder}
+                  onChange={(e) => setExtraPlaceholder(e.target.value)}
+                  maxLength={80}
+                />
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Work Hours */}
         <div className="rounded-2xl bg-card p-5 shadow-card space-y-5">
           <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <Clock className="h-4 w-4 text-primary" />

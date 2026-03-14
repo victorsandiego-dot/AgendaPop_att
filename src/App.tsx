@@ -12,6 +12,8 @@ import Onboarding from "./pages/Onboarding";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import NotFound from "./pages/NotFound";
+import { useEffect, useState } from "react";
+import { getSettings } from "@/lib/settings";
 
 const queryClient = new QueryClient();
 
@@ -28,6 +30,32 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function RequireOnboarded({ children }: { children: React.ReactNode }) {
+  const { user, loading } = useAuth();
+  const [checking, setChecking] = useState(true);
+  const [needsOnboarding, setNeedsOnboarding] = useState(false);
+
+  useEffect(() => {
+    if (!user || loading) return;
+    getSettings(user.id).then((s) => {
+      // If businessName is empty, user hasn't completed onboarding
+      setNeedsOnboarding(!s.businessName);
+      setChecking(false);
+    });
+  }, [user, loading]);
+
+  if (loading || checking) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      </div>
+    );
+  }
+  if (!user) return <Navigate to="/login" replace />;
+  if (needsOnboarding) return <Navigate to="/onboarding" replace />;
+  return <>{children}</>;
+}
+
 function PublicOnly({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) return null;
@@ -41,10 +69,10 @@ const AppRoutes = () => (
       <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
       <Route path="/signup" element={<PublicOnly><Signup /></PublicOnly>} />
       <Route path="/onboarding" element={<RequireAuth><Onboarding /></RequireAuth>} />
-      <Route path="/" element={<RequireAuth><Dashboard /></RequireAuth>} />
-      <Route path="/agendar" element={<RequireAuth><BookingForm /></RequireAuth>} />
-      <Route path="/configuracoes" element={<RequireAuth><Settings /></RequireAuth>} />
-      <Route path="/assinatura" element={<RequireAuth><Subscription /></RequireAuth>} />
+      <Route path="/" element={<RequireOnboarded><Dashboard /></RequireOnboarded>} />
+      <Route path="/agendar" element={<RequireOnboarded><BookingForm /></RequireOnboarded>} />
+      <Route path="/configuracoes" element={<RequireOnboarded><Settings /></RequireOnboarded>} />
+      <Route path="/assinatura" element={<RequireOnboarded><Subscription /></RequireOnboarded>} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   </BrowserRouter>
