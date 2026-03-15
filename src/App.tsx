@@ -37,9 +37,15 @@ function RequireOnboarded({ children }: { children: React.ReactNode }) {
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
 
   useEffect(() => {
-    if (!user || loading) return;
+    if (loading) return;
+    if (!user) {
+      setChecking(false);
+      return;
+    }
     getSettings(user.id).then((s) => {
       setNeedsOnboarding(!s.businessName);
+      setChecking(false);
+    }).catch(() => {
       setChecking(false);
     });
   }, [user, loading]);
