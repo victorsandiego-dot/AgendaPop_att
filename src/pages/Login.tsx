@@ -44,6 +44,11 @@ export default function Login() {
             <label className="text-sm font-medium text-foreground">Senha</label>
             <Input type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} required />
           </div>
+          <div className="flex justify-end">
+            <Link to="/forgot-password" className="text-xs text-muted-foreground hover:text-primary hover:underline">
+              Esqueceu a senha?
+            </Link>
+          </div>
           <Button type="submit" className="w-full gradient-primary h-11 font-semibold" disabled={loading}>
             {loading ? 'Entrando...' : 'Entrar'}
           </Button>
