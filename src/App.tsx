@@ -69,21 +69,6 @@ function PublicOnly({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-const AppRoutes = () => (
-  <BrowserRouter>
-    <Routes>
-      <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
-      <Route path="/signup" element={<PublicOnly><Signup /></PublicOnly>} />
-      <Route path="/onboarding" element={<RequireAuth><Onboarding /></RequireAuth>} />
-      <Route path="/" element={<RequireOnboarded><Dashboard /></RequireOnboarded>} />
-      <Route path="/agendar" element={<RequireOnboarded><BookingForm /></RequireOnboarded>} />
-      <Route path="/agendar/:username" element={<PublicBooking />} />
-      <Route path="/configuracoes" element={<RequireOnboarded><Settings /></RequireOnboarded>} />
-      <Route path="/assinatura" element={<RequireOnboarded><Subscription /></RequireOnboarded>} />
-      <Route path="*" element={<NotFound />} />
-    </Routes>
-  </BrowserRouter>
-);
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
