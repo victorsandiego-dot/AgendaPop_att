@@ -111,17 +111,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signUp = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { emailRedirectTo: window.location.origin },
-    });
-    return { error };
+    try {
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: window.location.origin },
+      });
+      return { error };
+    } catch (error) {
+      console.error('Erro no cadastro:', error);
+      return { error: { message: 'Não foi possível criar a conta. Verifique a conexão e tente novamente.' } };
+    }
   };
 
   const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return { error };
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      return { error };
+    } catch (error) {
+      console.error('Erro no login:', error);
+      return { error: { message: 'Não foi possível entrar agora. Verifique a conexão e tente novamente.' } };
+    }
   };
 
   const signOut = async () => {
