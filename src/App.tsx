@@ -12,6 +12,8 @@ import Onboarding from "./pages/Onboarding";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import PublicBooking from "./pages/PublicBooking";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
 import { useEffect, useState } from "react";
 import { getSettings } from "@/lib/settings";
