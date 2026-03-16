@@ -82,6 +82,8 @@ const App = () => (
           <Routes>
             <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
             <Route path="/signup" element={<PublicOnly><Signup /></PublicOnly>} />
+            <Route path="/forgot-password" element={<PublicOnly><ForgotPassword /></PublicOnly>} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/onboarding" element={<RequireAuth><Onboarding /></RequireAuth>} />
             <Route path="/" element={<RequireOnboarded><Dashboard /></RequireOnboarded>} />
             <Route path="/agendar" element={<RequireOnboarded><BookingForm /></RequireOnboarded>} />
