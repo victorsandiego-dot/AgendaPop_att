@@ -324,6 +324,7 @@ export default function Dashboard() {
           onDelete={handleDeleteAppointment}
           onEdit={handleEditAppointment}
           plan={settings?.plan || 'gratuito'}
+          businessName={settings?.businessName}
         />
       )}
 
@@ -333,6 +334,7 @@ export default function Dashboard() {
           appointments={appointments}
           open={!!selectedClient}
           onClose={() => setSelectedClient(null)}
+          businessName={settings?.businessName}
         />
       )}
 
