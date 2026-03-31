@@ -43,6 +43,7 @@ export const BRANCHES: BranchConfig[] = [
     icon: Scissors,
     color: 'hsl(330 70% 55%)',
     services: ['Corte', 'Manicure', 'Pedicure', 'Coloração', 'Hidratação', 'Escova', 'Barba', 'Corte + Barba'],
+    serviceDurations: { 'Corte': 30, 'Manicure': 45, 'Pedicure': 45, 'Coloração': 90, 'Hidratação': 60, 'Escova': 45, 'Barba': 20, 'Corte + Barba': 45 },
     extraFieldLabel: 'Preferência de profissional',
     extraFieldPlaceholder: 'Ex: Maria, João...',
     whatsappTemplate: 'Olá {nome}, confirmando nosso agendamento de {servico} para amanhã, às {hora}. Até logo!',
