@@ -133,6 +133,23 @@ export default function BookingForm() {
     }
 
     toast.success(result.message);
+
+    // Send confirmation email via Brevo (fire-and-forget)
+    if (email.trim()) {
+      const profName = professionals.find(p => p.id === professionalId)?.name || 'Profissional';
+      supabase.functions.invoke('send-booking-email', {
+        body: {
+          nomeCliente: name.trim(),
+          emailCliente: email.trim(),
+          data: format(date, "dd/MM/yyyy"),
+          hora: time,
+          profissionalNome: profName,
+        },
+      }).then(({ error }) => {
+        if (error) console.error('Erro ao enviar e-mail:', error);
+      });
+    }
+
     setConfirmed(true);
   };
 
