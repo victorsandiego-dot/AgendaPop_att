@@ -62,8 +62,8 @@ export async function salvarAgendamento(params: {
 }): Promise<{ success: boolean; message: string; data?: Agendamento }> {
   const duracaoMinutos = DURACAO_PADRAO_MINUTOS;
   const fim = calcularFim(params.inicio, duracaoMinutos);
-  const inicioISO = params.inicio.toISOString();
-  const fimISO = fim.toISOString();
+  const inicioISO = toLocalISO(params.inicio);
+  const fimISO = toLocalISO(fim);
 
   const conflito = await verificarConflito(params.profissionalId, inicioISO, fimISO);
   if (conflito) {
