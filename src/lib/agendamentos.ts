@@ -3,7 +3,7 @@ import { addMinutes, format } from 'date-fns';
 
 /** Salva data/hora em texto local (sem conversão UTC) */
 function toLocalDateTimeString(d: Date): string {
-  return format(d, 'yyyy-MM-dd HH:mm:ss');
+  return format(d, 'yyyy-MM-dd HH:mm');
 }
 
 export const DURACAO_PADRAO_MINUTOS = 30;
@@ -88,7 +88,6 @@ export async function salvarAgendamento(params: {
       user_id: params.userId,
       profissional_id: params.profissionalId,
       nome_cliente: params.nomeCliente,
-      telefone: params.telefone || null,
       servico: params.servico || null,
       data_hora_inicio: inicioTexto,
       data_hora_fim: fimTexto,
@@ -122,8 +121,8 @@ export async function getAgendamentosDoDia(
   userId: string,
   date: Date
 ): Promise<Agendamento[]> {
-  const dayStart = `${format(date, 'yyyy-MM-dd')} 00:00:00`;
-  const dayEnd = `${format(date, 'yyyy-MM-dd')} 23:59:59`;
+  const dayStart = `${format(date, 'yyyy-MM-dd')} 00:00`;
+  const dayEnd = `${format(date, 'yyyy-MM-dd')} 23:59`;
 
   const { data, error } = await supabase
     .from('agendamentos')
@@ -204,7 +203,6 @@ export async function editarAgendamento(
     .update({
       profissional_id: params.profissionalId,
       nome_cliente: params.nomeCliente,
-      telefone: params.telefone || null,
       servico: params.servico || null,
       data_hora_inicio: inicioTexto,
       data_hora_fim: fimTexto,
