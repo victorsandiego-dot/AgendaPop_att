@@ -3,7 +3,7 @@ import { addMinutes, format } from 'date-fns';
 
 /** Salva data/hora em texto local (sem conversão UTC) */
 function toLocalDateTimeString(d: Date): string {
-  return format(d, 'yyyy-MM-dd HH:mm:ss');
+  return format(d, 'yyyy-MM-dd HH:mm');
 }
 
 export const DURACAO_PADRAO_MINUTOS = 30;
