@@ -34,17 +34,10 @@ export default function SettingsPage() {
     if (userId) {
       getSettings(userId).then((s) => {
         setSettingsState(s);
-        // Load services from customBranchData or branch defaults
-        const customData = s.customBranchData as Record<string, any> | null;
-        if (customData?.services && Array.isArray(customData.services)) {
-          setServices(customData.services);
-        } else {
-          const branch = BRANCHES.find(b => b.id === s.branchType);
-          setServices(branch?.services || []);
-        }
-        if (s.branchType === 'outros' && customData) {
-          setExtraLabel(customData.extraFieldLabel || '');
-          setExtraPlaceholder(customData.extraFieldPlaceholder || '');
+        setServices(s.services.length > 0 ? s.services : (BRANCHES.find(b => b.id === s.branchType)?.services || []));
+        if (s.branchType === 'outros' && s.customBranchData) {
+          setExtraLabel(s.customBranchData.extraFieldLabel || '');
+          setExtraPlaceholder(s.customBranchData.extraFieldPlaceholder || '');
         }
       });
     }
