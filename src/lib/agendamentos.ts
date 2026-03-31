@@ -1,38 +1,33 @@
 import { supabase } from '@/lib/supabase';
-import { addMinutes, parseISO, format } from 'date-fns';
+import { addMinutes, format } from 'date-fns';
 
 export interface Agendamento {
   id: string;
   user_id: string;
   profissional_id: string;
   profissional_nome?: string;
-  client_name: string;
-  client_phone: string;
-  service: string;
-  data_hora_inicio: string; // ISO timestamp
-  data_hora_fim: string;    // ISO timestamp
+  nome_cliente: string;
+  telefone?: string;
+  servico?: string;
+  data_hora_inicio: string;
+  data_hora_fim: string;
+  duracao_minutos: number;
   status: string;
-  extra_field?: string;
   created_at: string;
 }
 
-/**
- * Calculate end time: start + durationMinutes + 15min interval
- */
+/** Calculate end time: start + duration + 15min interval */
 export function calcularFim(inicio: Date, duracaoMinutos: number): Date {
   return addMinutes(inicio, duracaoMinutos + 15);
 }
 
-/**
- * Check if a new time slot conflicts with existing appointments for the same professional
- */
+/** Check time overlap for same professional */
 export async function verificarConflito(
   profissionalId: string,
   inicio: string,
   fim: string,
   excludeId?: string
 ): Promise<boolean> {
-  // Conflict: new.start < existing.end AND new.end > existing.start
   let query = supabase
     .from('agendamentos')
     .select('id')
@@ -53,18 +48,15 @@ export async function verificarConflito(
   return (data?.length || 0) > 0;
 }
 
-/**
- * Save a new agendamento after conflict check
- */
+/** Save a new agendamento */
 export async function salvarAgendamento(params: {
   userId: string;
   profissionalId: string;
-  clientName: string;
-  clientPhone: string;
-  service: string;
+  nomeCliente: string;
+  telefone?: string;
+  servico?: string;
   inicio: Date;
   duracaoMinutos: number;
-  extraField?: string;
 }): Promise<{ success: boolean; message: string; data?: Agendamento }> {
   const fim = calcularFim(params.inicio, params.duracaoMinutos);
   const inicioISO = params.inicio.toISOString();
@@ -83,13 +75,13 @@ export async function salvarAgendamento(params: {
     .insert({
       user_id: params.userId,
       profissional_id: params.profissionalId,
-      client_name: params.clientName,
-      client_phone: params.clientPhone,
-      service: params.service,
+      nome_cliente: params.nomeCliente,
+      telefone: params.telefone || null,
+      servico: params.servico || null,
       data_hora_inicio: inicioISO,
       data_hora_fim: fimISO,
+      duracao_minutos: params.duracaoMinutos,
       status: 'confirmado',
-      extra_field: params.extraField || null,
     })
     .select()
     .single();
@@ -102,9 +94,7 @@ export async function salvarAgendamento(params: {
   return { success: true, message: 'Agendamento salvo com sucesso!', data };
 }
 
-/**
- * Get agendamentos for a specific date
- */
+/** Get agendamentos for a specific date */
 export async function getAgendamentosDoDia(
   userId: string,
   date: Date
@@ -131,9 +121,7 @@ export async function getAgendamentosDoDia(
   }));
 }
 
-/**
- * Get all agendamentos for a user (for calendar dots)
- */
+/** Get all confirmed agendamentos */
 export async function getTodosAgendamentos(userId: string): Promise<Agendamento[]> {
   const { data, error } = await supabase
     .from('agendamentos')
@@ -153,9 +141,7 @@ export async function getTodosAgendamentos(userId: string): Promise<Agendamento[
   }));
 }
 
-/**
- * Cancel an agendamento (set status to 'cancelado')
- */
+/** Cancel agendamento */
 export async function cancelarAgendamento(id: string): Promise<boolean> {
   const { error } = await supabase
     .from('agendamentos')
@@ -169,19 +155,16 @@ export async function cancelarAgendamento(id: string): Promise<boolean> {
   return true;
 }
 
-/**
- * Update an existing agendamento with conflict check
- */
+/** Edit an existing agendamento with conflict check */
 export async function editarAgendamento(
   id: string,
   params: {
     profissionalId: string;
-    clientName: string;
-    clientPhone: string;
-    service: string;
+    nomeCliente: string;
+    telefone?: string;
+    servico?: string;
     inicio: Date;
     duracaoMinutos: number;
-    extraField?: string;
   }
 ): Promise<{ success: boolean; message: string }> {
   const fim = calcularFim(params.inicio, params.duracaoMinutos);
@@ -200,12 +183,12 @@ export async function editarAgendamento(
     .from('agendamentos')
     .update({
       profissional_id: params.profissionalId,
-      client_name: params.clientName,
-      client_phone: params.clientPhone,
-      service: params.service,
+      nome_cliente: params.nomeCliente,
+      telefone: params.telefone || null,
+      servico: params.servico || null,
       data_hora_inicio: inicioISO,
       data_hora_fim: fimISO,
-      extra_field: params.extraField || null,
+      duracao_minutos: params.duracaoMinutos,
     })
     .eq('id', id);
 
@@ -217,9 +200,7 @@ export async function editarAgendamento(
   return { success: true, message: 'Agendamento atualizado com sucesso!' };
 }
 
-/**
- * Get professionals for a user
- */
+/** Get professionals for a user */
 export async function getProfissionais(userId: string): Promise<{ id: string; name: string }[]> {
   const { data, error } = await supabase
     .from('professionals')
@@ -232,4 +213,18 @@ export async function getProfissionais(userId: string): Promise<{ id: string; na
     return [];
   }
   return data || [];
+}
+
+/** Generate WhatsApp reminder link */
+export function gerarLinkWhatsApp(agendamento: Agendamento, whatsappProfissional?: string): string {
+  const phone = (agendamento.telefone || '').replace(/\D/g, '');
+  if (!phone) return '';
+
+  const inicio = new Date(agendamento.data_hora_inicio);
+  const dataFormatada = format(inicio, "dd/MM/yyyy");
+  const horaFormatada = format(inicio, "HH:mm");
+
+  const text = `Olá ${agendamento.nome_cliente}, lembrando do seu agendamento${agendamento.servico ? ` de ${agendamento.servico}` : ''} para ${dataFormatada} às ${horaFormatada}. Até logo!`;
+
+  return `https://wa.me/55${phone}?text=${encodeURIComponent(text)}`;
 }

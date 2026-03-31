@@ -6,7 +6,6 @@ import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Calendar } from "@/components/ui/calendar";
 import {
   Popover,
@@ -28,19 +27,32 @@ import { checkAppointmentLimit } from "@/lib/plans";
 import { toast } from "sonner";
 
 const DURATION_OPTIONS = [
-  { label: "15 min", value: 15 },
   { label: "30 min", value: 30 },
   { label: "45 min", value: 45 },
   { label: "1 hora", value: 60 },
   { label: "1h30", value: 90 },
   { label: "2 horas", value: 120 },
+  { label: "2h30", value: 150 },
+  { label: "3 horas", value: 180 },
+  { label: "3h30", value: 210 },
+  { label: "4 horas", value: 240 },
+  { label: "4h30", value: 270 },
+  { label: "5 horas", value: 300 },
+  { label: "5h30", value: 330 },
+  { label: "6 horas", value: 360 },
+  { label: "6h30", value: 390 },
+  { label: "7 horas", value: 420 },
+  { label: "7h30", value: 450 },
+  { label: "8 horas", value: 480 },
 ];
 
 const TIME_SLOTS = [
+  "06:00", "06:30", "07:00", "07:30",
   "08:00", "08:30", "09:00", "09:30", "10:00", "10:30",
   "11:00", "11:30", "12:00", "12:30", "13:00", "13:30",
   "14:00", "14:30", "15:00", "15:30", "16:00", "16:30",
   "17:00", "17:30", "18:00", "18:30", "19:00", "19:30",
+  "20:00", "20:30", "21:00", "21:30", "22:00",
 ];
 
 export default function BookingForm() {
@@ -55,9 +67,8 @@ export default function BookingForm() {
   const [service, setService] = useState("");
   const [date, setDate] = useState<Date>();
   const [time, setTime] = useState("");
-  const [duration, setDuration] = useState(30);
+  const [duration, setDuration] = useState(60);
   const [professionalId, setProfessionalId] = useState("");
-  const [extraField, setExtraField] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -84,14 +95,13 @@ export default function BookingForm() {
       })
     : TIME_SLOTS;
 
-  const canSubmit =
-    name.trim() && phone.trim() && service && date && time && professionalId;
+  // Service is optional now — only name, phone, date, time, professional required
+  const canSubmit = name.trim() && phone.trim() && date && time && professionalId;
 
   const handleSubmit = async () => {
     if (!canSubmit || !date || !userId) return;
     setSaving(true);
 
-    // Check plan limit
     const plan = settings?.plan || "gratuito";
     const limitCheck = await checkAppointmentLimit(userId, plan);
     if (!limitCheck.allowed) {
@@ -101,19 +111,17 @@ export default function BookingForm() {
       return;
     }
 
-    // Build start datetime
     const [h, m] = time.split(":").map(Number);
     const inicio = setMinutes(setHours(date, h), m);
 
     const result = await salvarAgendamento({
       userId,
       profissionalId: professionalId,
-      clientName: name.trim(),
-      clientPhone: phone.trim(),
-      service,
+      nomeCliente: name.trim(),
+      telefone: phone.trim() || undefined,
+      servico: service || undefined,
       inicio,
       duracaoMinutos: duration,
-      extraField: extraField.trim() || undefined,
     });
 
     setSaving(false);
@@ -135,36 +143,23 @@ export default function BookingForm() {
             <Check className="h-10 w-10 text-primary-foreground" />
           </div>
           <div className="space-y-2">
-            <h1 className="text-2xl font-bold text-foreground">
-              Agendamento Confirmado!
-            </h1>
+            <h1 className="text-2xl font-bold text-foreground">Agendamento Confirmado!</h1>
             <p className="text-muted-foreground text-sm">
               {name}, seu horário está reservado para{" "}
               <span className="font-semibold text-foreground">
                 {date && format(date, "dd/MM/yyyy")} às {time}
-              </span>
-              .
+              </span>.
             </p>
             <p className="text-muted-foreground text-sm">
-              Duração: {duration} min (+15 min intervalo)
+              Duração: {duration >= 60 ? `${Math.floor(duration / 60)}h${duration % 60 > 0 ? duration % 60 : ''}` : `${duration} min`} (+15 min intervalo)
             </p>
           </div>
           <div className="flex flex-col gap-3">
-            <Button onClick={() => navigate("/")} className="gradient-primary">
-              Voltar ao Painel
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setConfirmed(false);
-                setName("");
-                setPhone("");
-                setService("");
-                setDate(undefined);
-                setTime("");
-                setExtraField("");
-              }}
-            >
+            <Button onClick={() => navigate("/")} className="gradient-primary">Voltar ao Painel</Button>
+            <Button variant="outline" onClick={() => {
+              setConfirmed(false);
+              setName(""); setPhone(""); setService(""); setDate(undefined); setTime("");
+            }}>
               Novo Agendamento
             </Button>
           </div>
@@ -177,94 +172,61 @@ export default function BookingForm() {
     <div className="min-h-screen bg-background">
       <header className="gradient-primary px-4 pb-6 pt-5">
         <div className="mx-auto max-w-lg">
-          <button
-            onClick={() => navigate("/")}
-            className="flex items-center gap-1 text-primary-foreground/70 text-sm mb-2 hover:text-primary-foreground transition-colors"
-          >
+          <button onClick={() => navigate("/")} className="flex items-center gap-1 text-primary-foreground/70 text-sm mb-2 hover:text-primary-foreground transition-colors">
             <ArrowLeft className="h-4 w-4" />
             Voltar
           </button>
-          <h1 className="text-xl font-bold text-primary-foreground">
-            Novo Agendamento
-          </h1>
-          {branchConfig && (
-            <p className="text-primary-foreground/60 text-xs mt-0.5">
-              {branchConfig.label}
-            </p>
-          )}
+          <h1 className="text-xl font-bold text-primary-foreground">Novo Agendamento</h1>
+          {branchConfig && <p className="text-primary-foreground/60 text-xs mt-0.5">{branchConfig.label}</p>}
         </div>
       </header>
 
       <main className="mx-auto max-w-lg px-4 -mt-3 pb-8 space-y-5">
         <div className="rounded-2xl bg-card p-5 shadow-card space-y-5">
-          {/* Professional selector */}
+          {/* Professional */}
           <div className="space-y-1.5">
-            <label className="text-sm font-medium text-foreground">
-              Profissional
-            </label>
+            <label className="text-sm font-medium text-foreground">Profissional</label>
             {professionals.length === 0 ? (
               <p className="text-xs text-muted-foreground">
                 Nenhum profissional cadastrado.{" "}
-                <button
-                  onClick={() => navigate("/configuracoes")}
-                  className="text-primary underline"
-                >
-                  Cadastrar
-                </button>
+                <button onClick={() => navigate("/configuracoes")} className="text-primary underline">Cadastrar</button>
               </p>
             ) : professionals.length === 1 ? (
-              <p className="text-sm font-semibold text-foreground">
-                {professionals[0].name}
-              </p>
+              <p className="text-sm font-semibold text-foreground">{professionals[0].name}</p>
             ) : (
               <Select value={professionalId} onValueChange={setProfessionalId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecione o profissional" />
-                </SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="Selecione o profissional" /></SelectTrigger>
                 <SelectContent>
                   {professionals.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      {p.name}
-                    </SelectItem>
+                    <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             )}
           </div>
 
+          {/* Client name */}
           <div className="space-y-1.5">
-            <label className="text-sm font-medium text-foreground">
-              Nome do Cliente
-            </label>
-            <Input
-              placeholder="Digite o nome"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={100}
-            />
+            <label className="text-sm font-medium text-foreground">Nome do Cliente</label>
+            <Input placeholder="Digite o nome" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} />
           </div>
 
+          {/* Phone / WhatsApp */}
           <div className="space-y-1.5">
-            <label className="text-sm font-medium text-foreground">
-              WhatsApp
-            </label>
-            <Input
-              placeholder="(11) 99999-9999"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              maxLength={20}
-            />
+            <label className="text-sm font-medium text-foreground">Telefone / WhatsApp</label>
+            <Input placeholder="(11) 99999-9999" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} />
           </div>
 
+          {/* Service (optional) */}
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground">
-              Serviço
+              Serviço <span className="text-muted-foreground text-xs">(opcional)</span>
             </label>
             <div className="flex flex-wrap gap-2">
               {services.map((s) => (
                 <button
                   key={s}
-                  onClick={() => setService(s)}
+                  onClick={() => setService(service === s ? "" : s)}
                   className={cn(
                     "rounded-lg px-3 py-1.5 text-sm font-medium transition-all",
                     service === s
@@ -278,55 +240,21 @@ export default function BookingForm() {
             </div>
           </div>
 
-          {branchConfig?.extraFieldLabel && (
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium text-foreground">
-                {branchConfig.extraFieldLabel}
-              </label>
-              {settings?.branchType === "manutencao" ? (
-                <Textarea
-                  placeholder={branchConfig.extraFieldPlaceholder}
-                  value={extraField}
-                  onChange={(e) => setExtraField(e.target.value)}
-                  maxLength={300}
-                  rows={3}
-                />
-              ) : (
-                <Input
-                  placeholder={branchConfig.extraFieldPlaceholder}
-                  value={extraField}
-                  onChange={(e) => setExtraField(e.target.value)}
-                  maxLength={100}
-                />
-              )}
-            </div>
-          )}
-
           {/* Duration */}
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground flex items-center gap-1.5">
               <Clock className="h-3.5 w-3.5" />
               Duração do Atendimento
             </label>
-            <div className="flex flex-wrap gap-2">
-              {DURATION_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  onClick={() => setDuration(opt.value)}
-                  className={cn(
-                    "rounded-lg px-3 py-1.5 text-sm font-medium transition-all",
-                    duration === opt.value
-                      ? "gradient-primary text-primary-foreground shadow-sm"
-                      : "bg-secondary text-secondary-foreground hover:bg-accent"
-                  )}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-            <p className="text-[10px] text-muted-foreground">
-              +15 min de intervalo entre atendimentos
-            </p>
+            <Select value={String(duration)} onValueChange={(v) => setDuration(Number(v))}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {DURATION_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={String(opt.value)}>{opt.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-[10px] text-muted-foreground">+15 min de intervalo entre atendimentos</p>
           </div>
 
           {/* Date */}
@@ -334,32 +262,19 @@ export default function BookingForm() {
             <label className="text-sm font-medium text-foreground">Data</label>
             <Popover>
               <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  className={cn(
-                    "w-full justify-start text-left font-normal",
-                    !date && "text-muted-foreground"
-                  )}
-                >
+                <Button variant="outline" className={cn("w-full justify-start text-left font-normal", !date && "text-muted-foreground")}>
                   <CalendarDays className="mr-2 h-4 w-4" />
-                  {date
-                    ? format(date, "dd 'de' MMMM, yyyy", { locale: ptBR })
-                    : "Selecione a data"}
+                  {date ? format(date, "dd 'de' MMMM, yyyy", { locale: ptBR }) : "Selecione a data"}
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0" align="start">
                 <Calendar
                   mode="single"
                   selected={date}
-                  onSelect={(d) => {
-                    setDate(d);
-                    setTime("");
-                  }}
+                  onSelect={(d) => { setDate(d); setTime(""); }}
                   disabled={(d) =>
                     d < new Date(new Date().setHours(0, 0, 0, 0)) ||
-                    (settings
-                      ? !settings.workDays.includes(d.getDay())
-                      : false)
+                    (settings ? !settings.workDays.includes(d.getDay()) : false)
                   }
                   initialFocus
                   className="p-3 pointer-events-auto"
@@ -371,9 +286,7 @@ export default function BookingForm() {
           {/* Time */}
           {date && (
             <div className="space-y-1.5">
-              <label className="text-sm font-medium text-foreground">
-                Horário
-              </label>
+              <label className="text-sm font-medium text-foreground">Horário</label>
               <div className="grid grid-cols-4 gap-2">
                 {availableSlots.map((slot) => (
                   <button
