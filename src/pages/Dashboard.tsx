@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { format, addWeeks, subWeeks } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { ChevronLeft, ChevronRight, Plus, Users, TrendingUp, BarChart3, Settings, Lock, Crown, CalendarDays, LogOut } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Users, TrendingUp, BarChart3, Settings, Lock, Crown, CalendarDays, LogOut, MessageCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { getAppointments, getUniqueClients, getRevenueSummary, deleteAppointment, type Appointment } from "@/lib/appointments";
 import { getBranchConfig } from "@/lib/branches";
@@ -221,7 +221,7 @@ export default function Dashboard() {
                     }
                     return (
                       <div key={appt.id} onClick={() => setSelectedAppointment(appt)} className="cursor-pointer">
-                        <AppointmentCard appointment={appt} onUpdate={reload} plan={settings?.plan || 'gratuito'} />
+                        <AppointmentCard appointment={appt} onUpdate={reload} plan={settings?.plan || 'gratuito'} businessName={settings?.businessName} />
                       </div>
                     );
                   })}
@@ -246,13 +246,27 @@ export default function Dashboard() {
                   onClick={() => setSelectedClient(c)}
                   className="rounded-xl bg-card p-4 shadow-card flex items-center justify-between cursor-pointer hover:shadow-card-hover transition-shadow"
                 >
-                  <div>
+                  <div className="flex-1">
                     <p className="text-sm font-semibold text-foreground">{c.name}</p>
                     <p className="text-xs text-muted-foreground">{c.phone}</p>
                   </div>
-                  <span className="text-xs font-medium bg-accent text-accent-foreground px-2.5 py-1 rounded-full">
-                    {c.count} agendamento{c.count !== 1 ? "s" : ""}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const phone = c.phone.replace(/\D/g, '');
+                        if (!phone) return;
+                        const text = encodeURIComponent(`Olá ${c.name}, aqui é da ${settings?.businessName || 'nossa empresa'}. Como podemos ajudar?`);
+                        window.open(`https://wa.me/55${phone}?text=${text}`, "_blank", "noopener,noreferrer");
+                      }}
+                      className="rounded-full p-2 bg-[hsl(142,70%,45%)] hover:bg-[hsl(142,70%,40%)] text-white transition-colors"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" />
+                    </button>
+                    <span className="text-xs font-medium bg-accent text-accent-foreground px-2.5 py-1 rounded-full">
+                      {c.count} agendamento{c.count !== 1 ? "s" : ""}
+                    </span>
+                  </div>
                 </div>
               ))
             )}
@@ -324,6 +338,7 @@ export default function Dashboard() {
           onDelete={handleDeleteAppointment}
           onEdit={handleEditAppointment}
           plan={settings?.plan || 'gratuito'}
+          businessName={settings?.businessName}
         />
       )}
 
@@ -333,6 +348,7 @@ export default function Dashboard() {
           appointments={appointments}
           open={!!selectedClient}
           onClose={() => setSelectedClient(null)}
+          businessName={settings?.businessName}
         />
       )}
 

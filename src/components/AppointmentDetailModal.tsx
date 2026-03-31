@@ -12,9 +12,10 @@ interface Props {
   onDelete: (id: string) => void;
   onEdit: (appointment: Appointment) => void;
   plan: string;
+  businessName?: string;
 }
 
-export function AppointmentDetailModal({ appointment, open, onClose, onDelete, onEdit, plan }: Props) {
+export function AppointmentDetailModal({ appointment, open, onClose, onDelete, onEdit, plan, businessName }: Props) {
   const { toast } = useToast();
   const freePlan = isFreePlan(plan);
 
@@ -22,7 +23,11 @@ export function AppointmentDetailModal({ appointment, open, onClose, onDelete, o
 
   const handleWhatsApp = () => {
     if (freePlan) return;
-    const url = generateWhatsAppLink(appointment);
+    const url = generateWhatsAppLink(appointment, businessName);
+    if (!url) {
+      toast({ title: "Sem telefone", description: "Este cliente não tem telefone cadastrado.", variant: "destructive" });
+      return;
+    }
     window.open(url, "_blank", "noopener,noreferrer");
     toast({ title: "WhatsApp aberto!", description: "O link será aberto em uma nova aba." });
   };

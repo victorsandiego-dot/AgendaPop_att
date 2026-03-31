@@ -1,15 +1,29 @@
-import { X, User, Phone, CalendarDays, Clock } from "lucide-react";
+import { X, User, Phone, CalendarDays, Clock, MessageCircle } from "lucide-react";
 import { type Appointment, formatDateBR } from "@/lib/appointments";
+import { useToast } from "@/hooks/use-toast";
 
 interface Props {
   client: { name: string; phone: string; count: number };
   appointments: Appointment[];
   open: boolean;
   onClose: () => void;
+  businessName?: string;
 }
 
-export function ClientDetailModal({ client, appointments, open, onClose }: Props) {
+export function ClientDetailModal({ client, appointments, open, onClose, businessName }: Props) {
+  const { toast } = useToast();
   if (!open) return null;
+
+  const handleWhatsApp = () => {
+    const phone = client.phone.replace(/\D/g, '');
+    if (!phone) {
+      toast({ title: "Sem telefone", description: "Este cliente não tem telefone cadastrado.", variant: "destructive" });
+      return;
+    }
+    const text = encodeURIComponent(`Olá ${client.name}, aqui é da ${businessName || 'nossa empresa'}. Como podemos ajudar?`);
+    window.open(`https://wa.me/55${phone}?text=${text}`, "_blank", "noopener,noreferrer");
+    toast({ title: "WhatsApp aberto!", description: "O link será aberto em uma nova aba." });
+  };
 
   const clientAppointments = appointments
     .filter((a) => a.clientPhone.replace(/\D/g, "") === client.phone.replace(/\D/g, ""))
@@ -38,6 +52,13 @@ export function ClientDetailModal({ client, appointments, open, onClose }: Props
             <CalendarDays className="h-4 w-4 text-primary" />
             <span className="text-muted-foreground">{client.count} agendamento{client.count !== 1 ? "s" : ""}</span>
           </div>
+          <button
+            onClick={handleWhatsApp}
+            className="w-full flex items-center justify-center gap-2 rounded-lg py-2 text-sm font-medium bg-[hsl(142,70%,45%)] hover:bg-[hsl(142,70%,40%)] text-white transition-colors"
+          >
+            <MessageCircle className="h-4 w-4" />
+            Enviar WhatsApp
+          </button>
         </div>
 
         <div className="px-5 pb-2">
