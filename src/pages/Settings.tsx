@@ -76,17 +76,22 @@ export default function SettingsPage() {
     const customBranchData = isCustom
       ? {
           ...(settings.customBranchData as Record<string, any> || {}),
-          services,
           extraFieldLabel: extraLabel,
           extraFieldPlaceholder: extraPlaceholder,
         }
-      : { services };
+      : settings.customBranchData;
 
-    await saveSettings(userId, {
-      ...settings,
-      customBranchData: customBranchData as Record<string, any>,
-    });
-    toast({ title: "Configurações salvas!", description: "Suas preferências foram atualizadas." });
+    try {
+      await saveSettings(userId, {
+        ...settings,
+        services,
+        customBranchData: customBranchData as Record<string, any>,
+      });
+      toast({ title: "Configurações salvas!", description: "Seus dados foram atualizados na tabela profissionais." });
+    } catch (err: any) {
+      console.error('Erro ao salvar:', err);
+      toast({ title: "Erro ao salvar", description: err?.message || "Tente novamente.", variant: "destructive" });
+    }
   };
 
   return (
