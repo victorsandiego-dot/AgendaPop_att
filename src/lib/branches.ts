@@ -65,6 +65,7 @@ export const BRANCHES: BranchConfig[] = [
     icon: PawPrint,
     color: 'hsl(25 80% 55%)',
     services: ['Banho', 'Tosa', 'Banho + Tosa', 'Consulta Veterinária', 'Vacinação'],
+    serviceDurations: { 'Banho': 60, 'Tosa': 45, 'Banho + Tosa': 90, 'Consulta Veterinária': 30, 'Vacinação': 20 },
     extraFieldLabel: 'Nome e Raça do Pet',
     extraFieldPlaceholder: 'Ex: Rex, Golden Retriever',
     whatsappTemplate: 'Olá! Confirmando o {servico} do {extra} para as {hora}. Estamos ansiosos para recebê-lo!',
