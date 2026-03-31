@@ -12,6 +12,7 @@ import Onboarding from "./pages/Onboarding";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import PublicBooking from "./pages/PublicBooking";
+import AgendamentosView from "./pages/AgendamentosView";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
@@ -88,6 +89,7 @@ const App = () => (
             <Route path="/" element={<RequireOnboarded><Dashboard /></RequireOnboarded>} />
             <Route path="/agendar" element={<RequireOnboarded><BookingForm /></RequireOnboarded>} />
             <Route path="/agendar/:username" element={<PublicBooking />} />
+            <Route path="/agendamentos" element={<RequireOnboarded><AgendamentosView /></RequireOnboarded>} />
             <Route path="/configuracoes" element={<RequireOnboarded><Settings /></RequireOnboarded>} />
             <Route path="/assinatura" element={<RequireOnboarded><Subscription /></RequireOnboarded>} />
             <Route path="*" element={<NotFound />} />
