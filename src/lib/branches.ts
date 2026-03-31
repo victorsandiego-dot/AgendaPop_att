@@ -109,6 +109,7 @@ export const BRANCHES: BranchConfig[] = [
     icon: Dumbbell,
     color: 'hsl(150 60% 40%)',
     services: ['Avaliação Física', 'Treino Presencial', 'Consultoria Online'],
+    serviceDurations: { 'Avaliação Física': 60, 'Treino Presencial': 60, 'Consultoria Online': 45 },
     extraFieldLabel: 'Objetivo',
     extraFieldPlaceholder: 'Emagrecimento / Hipertrofia / Saúde',
     whatsappTemplate: 'Oi {nome}! Tudo pronto para nossa aula de {servico} às {hora}? Não esqueça a garrafinha de água e a toalha! Até já.',
