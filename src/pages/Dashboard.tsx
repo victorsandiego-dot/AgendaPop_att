@@ -221,7 +221,7 @@ export default function Dashboard() {
                     }
                     return (
                       <div key={appt.id} onClick={() => setSelectedAppointment(appt)} className="cursor-pointer">
-                        <AppointmentCard appointment={appt} onUpdate={reload} plan={settings?.plan || 'bronze'} />
+                        <AppointmentCard appointment={appt} onUpdate={reload} plan={settings?.plan || 'gratuito'} />
                       </div>
                     );
                   })}
