@@ -36,7 +36,7 @@ export default function Dashboard() {
   const branchConfig = settings ? getBranchConfig(settings.branchType, settings.customBranchData) : null;
   const BranchIcon = branchConfig?.icon;
   const freePlan = settings ? isFreePlan(settings.plan) : true;
-  const planConfig = settings ? getPlanConfig((settings.plan as any) || 'bronze') : getPlanConfig('bronze');
+  const planConfig = settings ? getPlanConfig((settings.plan as any) || 'gratuito') : getPlanConfig('gratuito');
 
   const reload = useCallback(async () => {
     if (!userId) return;
