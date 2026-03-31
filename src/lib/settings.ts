@@ -56,9 +56,9 @@ export async function getSettings(userId: string): Promise<ProfessionalSettings>
     workEndTime: data.horario_fim || '18:00',
     branchType: data.ramo || 'beleza',
     services,
-    customBranchData: data.custom_branch_data as Record<string, any> | null,
-    username: data.username || null,
-    plan: data.plan || 'bronze',
+    customBranchData: null,
+    username: data.slug || null,
+    plan: data.plano || 'gratuito',
   };
 }
 

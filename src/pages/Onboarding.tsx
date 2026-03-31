@@ -75,31 +75,27 @@ export default function Onboarding() {
   };
 
   const handleFinish = async () => {
-    if (!userId) return;
+    if (!userId) {
+      toast.error("Usuário não autenticado. Faça login novamente.");
+      return;
+    }
 
-    const isCustom = selected === "outros";
-    const branchType = isCustom ? "outros" : selected!;
+    const branchType = selected === "outros" ? "outros" : selected!;
 
-    const customBranchData = isCustom
-      ? {
-          branchName: customName.trim(),
-          services: selectedServices,
-          extraFieldLabel: customExtraLabel.trim(),
-          extraFieldPlaceholder: customExtraPlaceholder.trim(),
-        }
-      : {
-          services: selectedServices,
-        };
-
-    await saveSettings(userId, {
-      branchType,
-      customBranchData: customBranchData as Record<string, any>,
-      businessName: businessName.trim(),
-      whatsappNumber: whatsappNumber.replace(/\D/g, ""),
-      username: username.trim() || null,
-    });
-
-    navigate("/");
+    try {
+      await saveSettings(userId, {
+        branchType,
+        businessName: businessName.trim(),
+        whatsappNumber: whatsappNumber.replace(/\D/g, ""),
+        username: username.trim() || null,
+        services: selectedServices,
+      });
+      toast.success("Configuração salva com sucesso!");
+      navigate("/");
+    } catch (err: any) {
+      console.error("Erro ao salvar onboarding:", err);
+      toast.error(`Erro ao salvar: ${err?.message || "Erro desconhecido"}`);
+    }
   };
 
   const stepIndicator = (currentStep: Step) => {
