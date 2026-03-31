@@ -23,6 +23,7 @@ import { getBranchConfig } from "@/lib/branches";
 import { getSettings, type ProfessionalSettings } from "@/lib/settings";
 import { useAuth } from "@/contexts/AuthContext";
 import { salvarAgendamento, getProfissionais } from "@/lib/agendamentos";
+import { supabase } from "@/lib/supabase";
 import { checkAppointmentLimit } from "@/lib/plans";
 import { toast } from "sonner";
 
