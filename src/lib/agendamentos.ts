@@ -99,7 +99,7 @@ export async function salvarAgendamento(params: {
     return { success: false, message: 'Profissional não identificado para este agendamento.' };
   }
 
-  const duracaoMinutos = DURACAO_PADRAO_MINUTOS;
+  const duracaoMinutos = params.duracaoMinutos || DURACAO_PADRAO_MINUTOS;
   const fim = calcularFim(params.inicio, duracaoMinutos);
   const inicioISO = toLocalISO(params.inicio);
   const fimISO = toLocalISO(fim);
@@ -107,9 +107,14 @@ export async function salvarAgendamento(params: {
   const conflito = await verificarConflito(params.profissionalId, inicioISO, fimISO);
   if (conflito.hasConflict) {
     console.error('Conflito identificado com agendamento id:', conflito.conflictId);
+    const horas = Math.floor(duracaoMinutos / 60);
+    const mins = duracaoMinutos % 60;
+    const duracaoLabel = horas > 0
+      ? `${horas}h${mins > 0 ? mins + 'min' : ''}`
+      : `${mins}min`;
     return {
       success: false,
-      message: 'Já existe um agendamento para este profissional neste horário. Escolha outro horário.',
+      message: `Este serviço requer ${duracaoLabel} e conflita com um agendamento existente. Escolha outro horário.`,
     };
   }
 
