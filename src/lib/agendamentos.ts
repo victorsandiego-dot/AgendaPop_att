@@ -237,7 +237,7 @@ export async function editarAgendamento(
     return { success: false, message: 'Profissional não identificado para edição.' };
   }
 
-  const duracaoMinutos = DURACAO_PADRAO_MINUTOS;
+  const duracaoMinutos = params.duracaoMinutos || DURACAO_PADRAO_MINUTOS;
   const fim = calcularFim(params.inicio, duracaoMinutos);
   const inicioISO = toLocalISO(params.inicio);
   const fimISO = toLocalISO(fim);
