@@ -246,13 +246,27 @@ export default function Dashboard() {
                   onClick={() => setSelectedClient(c)}
                   className="rounded-xl bg-card p-4 shadow-card flex items-center justify-between cursor-pointer hover:shadow-card-hover transition-shadow"
                 >
-                  <div>
+                  <div className="flex-1">
                     <p className="text-sm font-semibold text-foreground">{c.name}</p>
                     <p className="text-xs text-muted-foreground">{c.phone}</p>
                   </div>
-                  <span className="text-xs font-medium bg-accent text-accent-foreground px-2.5 py-1 rounded-full">
-                    {c.count} agendamento{c.count !== 1 ? "s" : ""}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const phone = c.phone.replace(/\D/g, '');
+                        if (!phone) return;
+                        const text = encodeURIComponent(`Olá ${c.name}, aqui é da ${settings?.businessName || 'nossa empresa'}. Como podemos ajudar?`);
+                        window.open(`https://wa.me/55${phone}?text=${text}`, "_blank", "noopener,noreferrer");
+                      }}
+                      className="rounded-full p-2 bg-[hsl(142,70%,45%)] hover:bg-[hsl(142,70%,40%)] text-white transition-colors"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" />
+                    </button>
+                    <span className="text-xs font-medium bg-accent text-accent-foreground px-2.5 py-1 rounded-full">
+                      {c.count} agendamento{c.count !== 1 ? "s" : ""}
+                    </span>
+                  </div>
                 </div>
               ))
             )}
