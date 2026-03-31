@@ -204,6 +204,7 @@ export async function editarAgendamento(
     .update({
       profissional_id: params.profissionalId,
       nome_cliente: params.nomeCliente,
+      telefone: params.telefone || null,
       servico: params.servico || null,
       data_hora_inicio: inicioTexto,
       data_hora_fim: fimTexto,

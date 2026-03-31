@@ -116,16 +116,11 @@ export async function getBookedTimes(userId: string, date: string): Promise<stri
   return (data || []).map((r) => format(new Date(r.data_hora_inicio), 'HH:mm'));
 }
 
-export function generateWhatsAppLink(appt: Appointment, whatsappNumber?: string, template?: string): string {
+export function generateWhatsAppLink(appt: Appointment, businessName?: string): string {
   const phone = appt.clientPhone.replace(/\D/g, '');
-  const tpl = template || 'Olá {nome}, confirmando nosso agendamento de {servico} para amanhã, às {hora}. Até logo!';
+  if (!phone) return '';
 
-  const text = tpl
-    .replace('{nome}', appt.clientName)
-    .replace('{servico}', appt.service)
-    .replace('{hora}', appt.time)
-    .replace('{data}', formatDateBR(appt.date))
-    .replace('{extra}', appt.extraField || '');
+  const text = `Olá ${appt.clientName}, aqui é da ${businessName || 'nossa empresa'}. Confirmamos seu agendamento de ${appt.service} para o dia ${formatDateBR(appt.date)} às ${appt.time}. Esperamos por você!`;
 
   const message = encodeURIComponent(text);
   return `https://wa.me/55${phone}?text=${message}`;
