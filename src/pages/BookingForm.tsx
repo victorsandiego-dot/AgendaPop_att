@@ -177,7 +177,7 @@ export default function BookingForm() {
             <Button onClick={() => navigate("/")} className="gradient-primary">Voltar ao Painel</Button>
             <Button variant="outline" onClick={() => {
               setConfirmed(false);
-              setName(""); setPhone(""); setService(""); setDate(undefined); setTime("");
+              setName(""); setEmail(""); setPhone(""); setService(""); setDate(undefined); setTime("");
             }}>
               Novo Agendamento
             </Button>
