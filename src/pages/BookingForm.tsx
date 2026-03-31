@@ -135,6 +135,32 @@ export default function BookingForm() {
 
     const [h, m] = time.split(":").map(Number);
     const inicio = setMinutes(setHours(date, h), m);
+    const inicioISO = inicio.toISOString();
+    const debugInfo = `Data: ${format(date, "yyyy-MM-dd")}\nHora Início: ${time}\nHora Início UTC: ${inicioISO}\nProfissional ID: ${professionalId}`;
+
+    // Validação estrita no frontend: conflito somente se data_hora_inicio for EXATAMENTE igual
+    const { data: conflitoExato, error: erroConflito } = await supabase
+      .from("agendamentos")
+      .select("id, data_hora_inicio")
+      .eq("profissional_id", professionalId)
+      .eq("data_hora_inicio", inicioISO)
+      .eq("status", "confirmado")
+      .limit(1);
+
+    if (erroConflito) {
+      setSaving(false);
+      alert(debugInfo);
+      toast.error("Erro ao validar conflito", { description: "Confira os dados enviados." });
+      return;
+    }
+
+    if ((conflitoExato || []).length > 0) {
+      setSaving(false);
+      toast.error("Conflito de horário", {
+        description: `Este serviço requer ${durationLabel} e conflita com um agendamento às ${time}.`,
+      });
+      return;
+    }
 
     const result = await salvarAgendamento({
       userId,
@@ -149,7 +175,8 @@ export default function BookingForm() {
     setSaving(false);
 
     if (!result.success) {
-      toast.error("Conflito de horário", { description: result.message });
+      alert(debugInfo);
+      toast.error("Erro ao salvar", { description: result.message });
       return;
     }
 
