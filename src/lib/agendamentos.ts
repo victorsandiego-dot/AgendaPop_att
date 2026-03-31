@@ -1,10 +1,22 @@
 import { supabase } from '@/lib/supabase';
 import { addMinutes, format } from 'date-fns';
 
-/** Format a Date as a timezone-neutral ISO-like string (no Z suffix)
- *  so the value stored in Supabase matches what the user selected. */
+/** Format a Date as SQL timestamp string without timezone conversion */
 function toLocalISO(d: Date): string {
-  return format(d, "yyyy-MM-dd'T'HH:mm:ss");
+  return format(d, "yyyy-MM-dd HH:mm:ss");
+}
+
+/** Normalize any datetime value to minute-precision key: yyyy-MM-dd HH:mm */
+function toMinuteKey(value: string | Date): string {
+  if (value instanceof Date) {
+    return format(value, 'yyyy-MM-dd HH:mm');
+  }
+
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+
+  const normalized = raw.replace('T', ' ').replace('Z', '');
+  return normalized.slice(0, 16);
 }
 
 export const DURACAO_PADRAO_MINUTOS = 30;
@@ -29,20 +41,26 @@ export function calcularFim(inicio: Date, duracaoMinutos: number): Date {
   return addMinutes(inicio, duracaoMinutos);
 }
 
-/** Check time overlap for same professional */
+/** Check time overlap for same professional using minute-precision local keys */
 export async function verificarConflito(
   profissionalId: string,
   inicio: string,
   fim: string,
   excludeId?: string
-): Promise<boolean> {
+): Promise<{ hasConflict: boolean; conflictId?: string }> {
+  if (!profissionalId) {
+    console.error('verificarConflito chamado sem profissional_id');
+    return { hasConflict: false };
+  }
+
+  const inicioKey = toMinuteKey(inicio);
+  const fimKey = toMinuteKey(fim);
+
   let query = supabase
     .from('agendamentos')
-    .select('id')
+    .select('id, data_hora_inicio, data_hora_fim')
     .eq('profissional_id', profissionalId)
-    .eq('status', 'confirmado')
-    .lt('data_hora_inicio', fim)
-    .gt('data_hora_fim', inicio);
+    .eq('status', 'confirmado');
 
   if (excludeId) {
     query = query.neq('id', excludeId);
@@ -51,9 +69,20 @@ export async function verificarConflito(
   const { data, error } = await query;
   if (error) {
     console.error('Erro ao verificar conflito:', error);
-    return false;
+    return { hasConflict: false };
   }
-  return (data?.length || 0) > 0;
+
+  for (const row of data || []) {
+    const rowInicio = toMinuteKey(row.data_hora_inicio);
+    const rowFim = toMinuteKey(row.data_hora_fim);
+
+    const overlap = inicioKey < rowFim && fimKey > rowInicio;
+    if (overlap) {
+      return { hasConflict: true, conflictId: row.id };
+    }
+  }
+
+  return { hasConflict: false };
 }
 
 /** Save a new agendamento */
@@ -66,13 +95,18 @@ export async function salvarAgendamento(params: {
   inicio: Date;
   duracaoMinutos: number;
 }): Promise<{ success: boolean; message: string; data?: Agendamento }> {
+  if (!params.profissionalId) {
+    return { success: false, message: 'Profissional não identificado para este agendamento.' };
+  }
+
   const duracaoMinutos = DURACAO_PADRAO_MINUTOS;
   const fim = calcularFim(params.inicio, duracaoMinutos);
   const inicioISO = toLocalISO(params.inicio);
   const fimISO = toLocalISO(fim);
 
   const conflito = await verificarConflito(params.profissionalId, inicioISO, fimISO);
-  if (conflito) {
+  if (conflito.hasConflict) {
+    console.error('Conflito identificado com agendamento id:', conflito.conflictId);
     return {
       success: false,
       message: 'Já existe um agendamento para este profissional neste horário. Escolha outro horário.',
@@ -96,11 +130,24 @@ export async function salvarAgendamento(params: {
     .single();
 
   if (error) {
+    const overlapError = `${error.message || ''} ${error.details || ''}`.toLowerCase().includes('overlap') || error.code === '23P01';
+
+    if (overlapError) {
+      const conflitoBanco = await verificarConflito(params.profissionalId, inicioISO, fimISO);
+      console.error('Erro de overlap no banco. Agendamento conflitante id:', conflitoBanco.conflictId || 'não encontrado');
+    }
+
     console.error('Erro ao salvar agendamento:', {
       code: error.code,
       message: error.message,
       details: error.details,
       hint: error.hint,
+      payload: {
+        user_id: params.userId,
+        profissional_id: params.profissionalId,
+        data_hora_inicio: inicioISO,
+        data_hora_fim: fimISO,
+      },
     });
     return { success: false, message: 'Erro ao salvar agendamento. Tente novamente.' };
   }
@@ -181,13 +228,18 @@ export async function editarAgendamento(
     duracaoMinutos: number;
   }
 ): Promise<{ success: boolean; message: string }> {
+  if (!params.profissionalId) {
+    return { success: false, message: 'Profissional não identificado para edição.' };
+  }
+
   const duracaoMinutos = DURACAO_PADRAO_MINUTOS;
   const fim = calcularFim(params.inicio, duracaoMinutos);
   const inicioISO = toLocalISO(params.inicio);
   const fimISO = toLocalISO(fim);
 
   const conflito = await verificarConflito(params.profissionalId, inicioISO, fimISO, id);
-  if (conflito) {
+  if (conflito.hasConflict) {
+    console.error('Conflito na edição com agendamento id:', conflito.conflictId);
     return {
       success: false,
       message: 'Conflito de horário com outro agendamento deste profissional.',
@@ -239,8 +291,8 @@ export function gerarLinkWhatsApp(agendamento: Agendamento, whatsappProfissional
   if (!phone) return '';
 
   const inicio = new Date(agendamento.data_hora_inicio);
-  const dataFormatada = format(inicio, "dd/MM/yyyy");
-  const horaFormatada = format(inicio, "HH:mm");
+  const dataFormatada = format(inicio, 'dd/MM/yyyy');
+  const horaFormatada = format(inicio, 'HH:mm');
 
   const text = `Olá ${agendamento.nome_cliente}, lembrando do seu agendamento${agendamento.servico ? ` de ${agendamento.servico}` : ''} para ${dataFormatada} às ${horaFormatada}. Até logo!`;
 
