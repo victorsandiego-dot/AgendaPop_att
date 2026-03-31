@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ArrowLeft, Save, Building2, Phone, Clock, Scissors, Plus, X, Sparkles } from "lucide-react";
+import { ArrowLeft, Save, Building2, Phone, Clock, Scissors, Plus, X, Sparkles, Trash2, AlertTriangle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,18 @@ import { BRANCHES, type BranchType } from "@/lib/branches";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/lib/supabase";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 const DAYS = [
   { value: 0, label: "Dom" },
@@ -22,8 +34,9 @@ const DAYS = [
 export default function SettingsPage() {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const userId = user?.id || '';
+  const [deleting, setDeleting] = useState(false);
   const [settings, setSettingsState] = useState<ProfessionalSettings | null>(null);
   const [services, setServices] = useState<string[]>([]);
   const [newService, setNewService] = useState("");
@@ -265,6 +278,64 @@ export default function SettingsPage() {
           <Save className="h-4 w-4 mr-2" />
           Salvar Configurações
         </Button>
+
+        {/* Delete Account */}
+        <div className="rounded-2xl bg-card p-5 shadow-card space-y-4 border border-destructive/20">
+          <div className="flex items-center gap-2 text-sm font-semibold text-destructive">
+            <Trash2 className="h-4 w-4" />
+            Zona de Perigo
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Ao excluir sua conta, todos os agendamentos, dados de clientes e configurações serão apagados permanentemente. Você poderá criar uma nova conta com o mesmo e-mail.
+          </p>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="destructive" className="w-full" disabled={deleting}>
+                <Trash2 className="h-4 w-4 mr-2" />
+                {deleting ? "Excluindo..." : "Excluir Minha Conta"}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle className="flex items-center gap-2">
+                  <AlertTriangle className="h-5 w-5 text-destructive" />
+                  Excluir Conta Permanentemente
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  <strong>Aviso:</strong> Isso apagará permanentemente todos os seus agendamentos, clientes e configurações. Você poderá criar uma nova conta com este mesmo e-mail após a exclusão.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  onClick={async () => {
+                    setDeleting(true);
+                    try {
+                      // Delete agendamentos
+                      await supabase.from('agendamentos').delete().eq('user_id', userId);
+                      // Delete profissionais
+                      await supabase.from('profissionais').delete().eq('user_id', userId);
+                      // Delete profile
+                      await supabase.from('profiles').delete().eq('user_id', userId);
+
+                      toast({ title: "Conta excluída", description: "Seus dados foram removidos. Redirecionando..." });
+
+                      await signOut();
+                      navigate("/signup");
+                    } catch (err: any) {
+                      console.error('Erro ao excluir conta:', err);
+                      toast({ title: "Erro", description: "Não foi possível excluir. Tente novamente.", variant: "destructive" });
+                      setDeleting(false);
+                    }
+                  }}
+                >
+                  Sim, excluir tudo
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
       </main>
     </div>
   );
