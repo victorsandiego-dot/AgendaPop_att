@@ -23,6 +23,7 @@ import { getBranchConfig } from "@/lib/branches";
 import { getSettings, type ProfessionalSettings } from "@/lib/settings";
 import { useAuth } from "@/contexts/AuthContext";
 import { salvarAgendamento, getProfissionais } from "@/lib/agendamentos";
+import { supabase } from "@/lib/supabase";
 import { checkAppointmentLimit } from "@/lib/plans";
 import { toast } from "sonner";
 
@@ -63,6 +64,7 @@ export default function BookingForm() {
   const [settings, setSettings] = useState<ProfessionalSettings | null>(null);
   const [professionals, setProfessionals] = useState<{ id: string; name: string }[]>([]);
   const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [service, setService] = useState("");
   const [date, setDate] = useState<Date>();
@@ -132,6 +134,23 @@ export default function BookingForm() {
     }
 
     toast.success(result.message);
+
+    // Send confirmation email via Brevo (fire-and-forget)
+    if (email.trim()) {
+      const profName = professionals.find(p => p.id === professionalId)?.name || 'Profissional';
+      supabase.functions.invoke('send-booking-email', {
+        body: {
+          nomeCliente: name.trim(),
+          emailCliente: email.trim(),
+          data: format(date, "dd/MM/yyyy"),
+          hora: time,
+          profissionalNome: profName,
+        },
+      }).then(({ error }) => {
+        if (error) console.error('Erro ao enviar e-mail:', error);
+      });
+    }
+
     setConfirmed(true);
   };
 
@@ -158,7 +177,7 @@ export default function BookingForm() {
             <Button onClick={() => navigate("/")} className="gradient-primary">Voltar ao Painel</Button>
             <Button variant="outline" onClick={() => {
               setConfirmed(false);
-              setName(""); setPhone(""); setService(""); setDate(undefined); setTime("");
+              setName(""); setEmail(""); setPhone(""); setService(""); setDate(undefined); setTime("");
             }}>
               Novo Agendamento
             </Button>
@@ -209,6 +228,12 @@ export default function BookingForm() {
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground">Nome do Cliente</label>
             <Input placeholder="Digite o nome" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} />
+          </div>
+
+          {/* Client email */}
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium text-foreground">E-mail do Cliente <span className="text-muted-foreground text-xs">(para confirmação)</span></label>
+            <Input type="email" placeholder="cliente@email.com" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={100} />
           </div>
 
           {/* Phone / WhatsApp */}
