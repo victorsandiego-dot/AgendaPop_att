@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { format, setHours, setMinutes } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { ArrowLeft, CalendarDays, Check, Clock } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -22,30 +22,10 @@ import {
 import { getBranchConfig } from "@/lib/branches";
 import { getSettings, type ProfessionalSettings } from "@/lib/settings";
 import { useAuth } from "@/contexts/AuthContext";
-import { salvarAgendamento, getProfissionais } from "@/lib/agendamentos";
+import { DURACAO_PADRAO_MINUTOS, salvarAgendamento, getProfissionais } from "@/lib/agendamentos";
 import { supabase } from "@/lib/supabase";
 import { checkAppointmentLimit } from "@/lib/plans";
 import { toast } from "sonner";
-
-const DURATION_OPTIONS = [
-  { label: "30 min", value: 30 },
-  { label: "45 min", value: 45 },
-  { label: "1 hora", value: 60 },
-  { label: "1h30", value: 90 },
-  { label: "2 horas", value: 120 },
-  { label: "2h30", value: 150 },
-  { label: "3 horas", value: 180 },
-  { label: "3h30", value: 210 },
-  { label: "4 horas", value: 240 },
-  { label: "4h30", value: 270 },
-  { label: "5 horas", value: 300 },
-  { label: "5h30", value: 330 },
-  { label: "6 horas", value: 360 },
-  { label: "6h30", value: 390 },
-  { label: "7 horas", value: 420 },
-  { label: "7h30", value: 450 },
-  { label: "8 horas", value: 480 },
-];
 
 const TIME_SLOTS = [
   "06:00", "06:30", "07:00", "07:30",
@@ -66,10 +46,9 @@ export default function BookingForm() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [service, setService] = useState("");
+  const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const [date, setDate] = useState<Date>();
   const [time, setTime] = useState("");
-  const [duration, setDuration] = useState(60);
   const [professionalId, setProfessionalId] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -88,6 +67,14 @@ export default function BookingForm() {
     ? getBranchConfig(settings.branchType, settings.customBranchData)
     : null;
   const services = branchConfig?.services || ["Consulta", "Outro"];
+
+  const toggleService = (service: string) => {
+    setSelectedServices((current) =>
+      current.includes(service)
+        ? current.filter((s) => s !== service)
+        : [...current, service]
+    );
+  };
 
   const availableSlots = settings
     ? TIME_SLOTS.filter((slot) => {
@@ -121,9 +108,9 @@ export default function BookingForm() {
       profissionalId: professionalId,
       nomeCliente: name.trim(),
       telefone: phone.trim() || undefined,
-      servico: service || undefined,
+      servico: selectedServices.length > 0 ? selectedServices.join(", ") : undefined,
       inicio,
-      duracaoMinutos: duration,
+      duracaoMinutos: DURACAO_PADRAO_MINUTOS,
     });
 
     setSaving(false);
@@ -147,7 +134,32 @@ export default function BookingForm() {
           profissionalNome: profName,
         },
       }).then(({ error }) => {
-        if (error) console.error('Erro ao enviar e-mail:', error);
+        if (error) {
+          console.error('Erro ao enviar e-mail de confirmação:', {
+            code: (error as any)?.code,
+            message: (error as any)?.message,
+            details: (error as any)?.details,
+            hint: (error as any)?.hint,
+            context: {
+              emailCliente: email.trim(),
+              nomeCliente: name.trim(),
+              data: format(date, "dd/MM/yyyy"),
+              hora: time,
+              profissionalNome: profName,
+            },
+          });
+        }
+      }).catch((invokeError) => {
+        console.error('Falha inesperada ao invocar send-booking-email:', {
+          error: invokeError,
+          context: {
+            emailCliente: email.trim(),
+            nomeCliente: name.trim(),
+            data: format(date, "dd/MM/yyyy"),
+            hora: time,
+            profissionalNome: profName,
+          },
+        });
       });
     }
 
@@ -170,14 +182,14 @@ export default function BookingForm() {
               </span>.
             </p>
             <p className="text-muted-foreground text-sm">
-              Duração: {duration >= 60 ? `${Math.floor(duration / 60)}h${duration % 60 > 0 ? duration % 60 : ''}` : `${duration} min`} (+15 min intervalo)
+              Duração: 30 min
             </p>
           </div>
           <div className="flex flex-col gap-3">
             <Button onClick={() => navigate("/")} className="gradient-primary">Voltar ao Painel</Button>
             <Button variant="outline" onClick={() => {
               setConfirmed(false);
-              setName(""); setEmail(""); setPhone(""); setService(""); setDate(undefined); setTime("");
+              setName(""); setEmail(""); setPhone(""); setSelectedServices([]); setDate(undefined); setTime("");
             }}>
               Novo Agendamento
             </Button>
@@ -242,19 +254,19 @@ export default function BookingForm() {
             <Input placeholder="(11) 99999-9999" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} />
           </div>
 
-          {/* Service (optional) */}
+          {/* Service (optional, multi-select) */}
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground">
-              Serviço <span className="text-muted-foreground text-xs">(opcional)</span>
+              Serviço(s) <span className="text-muted-foreground text-xs">(opcional)</span>
             </label>
             <div className="flex flex-wrap gap-2">
               {services.map((s) => (
                 <button
                   key={s}
-                  onClick={() => setService(service === s ? "" : s)}
+                  onClick={() => toggleService(s)}
                   className={cn(
                     "rounded-lg px-3 py-1.5 text-sm font-medium transition-all",
-                    service === s
+                    selectedServices.includes(s)
                       ? "gradient-primary text-primary-foreground shadow-sm"
                       : "bg-secondary text-secondary-foreground hover:bg-accent"
                   )}
@@ -263,23 +275,11 @@ export default function BookingForm() {
                 </button>
               ))}
             </div>
-          </div>
-
-          {/* Duration */}
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium text-foreground flex items-center gap-1.5">
-              <Clock className="h-3.5 w-3.5" />
-              Duração do Atendimento
-            </label>
-            <Select value={String(duration)} onValueChange={(v) => setDuration(Number(v))}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {DURATION_OPTIONS.map((opt) => (
-                  <SelectItem key={opt.value} value={String(opt.value)}>{opt.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-[10px] text-muted-foreground">+15 min de intervalo entre atendimentos</p>
+            {selectedServices.length > 0 && (
+              <p className="text-[10px] text-muted-foreground">
+                Selecionados: {selectedServices.join(", ")}
+              </p>
+            )}
           </div>
 
           {/* Date */}
