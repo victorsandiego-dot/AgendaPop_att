@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
-import { format, setHours, setMinutes } from "date-fns";
+import { useState, useEffect, useMemo } from "react";
+import { format, setHours, setMinutes, addMinutes } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { ArrowLeft, CalendarDays, Check } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, Clock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -19,10 +19,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { getBranchConfig } from "@/lib/branches";
+import { getBranchConfig, getTotalServiceDuration, getServiceDuration } from "@/lib/branches";
 import { getSettings, type ProfessionalSettings } from "@/lib/settings";
 import { useAuth } from "@/contexts/AuthContext";
-import { DURACAO_PADRAO_MINUTOS, salvarAgendamento } from "@/lib/agendamentos";
+import { salvarAgendamento } from "@/lib/agendamentos";
 import { supabase } from "@/lib/supabase";
 import { checkAppointmentLimit } from "@/lib/plans";
 import { toast } from "sonner";
@@ -35,6 +35,12 @@ const TIME_SLOTS = [
   "17:00", "17:30", "18:00", "18:30", "19:00", "19:30",
   "20:00", "20:30", "21:00", "21:30", "22:00",
 ];
+
+/** Convert "HH:mm" to total minutes for easy math */
+function slotToMinutes(slot: string): number {
+  const [h, m] = slot.split(":").map(Number);
+  return h * 60 + m;
+}
 
 export default function BookingForm() {
   const navigate = useNavigate();
@@ -56,7 +62,6 @@ export default function BookingForm() {
   useEffect(() => {
     if (!userId) return;
     getSettings(userId).then(setSettings);
-    // Fetch the logged-in user's own record from profissionais
     supabase
       .from('profissionais')
       .select('id, nome_negocio')
@@ -76,6 +81,12 @@ export default function BookingForm() {
     : null;
   const services = branchConfig?.services || ["Consulta", "Outro"];
 
+  // Calculate total duration based on selected services
+  const totalDuration = useMemo(() => {
+    if (!branchConfig) return 30;
+    return getTotalServiceDuration(branchConfig, selectedServices);
+  }, [branchConfig, selectedServices]);
+
   const toggleService = (service: string) => {
     setSelectedServices((current) =>
       current.includes(service)
@@ -92,7 +103,21 @@ export default function BookingForm() {
       })
     : TIME_SLOTS;
 
-  // Service is optional now — only name, phone, date, time, professional required
+  // Compute which slots are "covered" by the selected time + duration
+  const coveredSlots = useMemo(() => {
+    if (!time) return new Set<string>();
+    const startMin = slotToMinutes(time);
+    const endMin = startMin + totalDuration;
+    const covered = new Set<string>();
+    for (const slot of availableSlots) {
+      const sm = slotToMinutes(slot);
+      if (sm >= startMin && sm < endMin) {
+        covered.add(slot);
+      }
+    }
+    return covered;
+  }, [time, totalDuration, availableSlots]);
+
   const canSubmit = name.trim() && phone.trim() && date && time && professionalId;
 
   const handleSubmit = async () => {
@@ -118,7 +143,7 @@ export default function BookingForm() {
       telefone: phone.trim() || undefined,
       servico: selectedServices.length > 0 ? selectedServices.join(", ") : undefined,
       inicio,
-      duracaoMinutos: DURACAO_PADRAO_MINUTOS,
+      duracaoMinutos: totalDuration,
     });
 
     setSaving(false);
@@ -130,7 +155,6 @@ export default function BookingForm() {
 
     toast.success(result.message);
 
-    // Send confirmation email via Brevo (fire-and-forget)
     if (email.trim()) {
       const profName = professionals.find(p => p.id === professionalId)?.name || 'Profissional';
       supabase.functions.invoke('send-booking-email', {
@@ -141,38 +165,20 @@ export default function BookingForm() {
           hora: time,
           profissionalNome: profName,
         },
-      }).then(({ error }) => {
-        if (error) {
-          console.error('Erro ao enviar e-mail de confirmação:', {
-            code: (error as any)?.code,
-            message: (error as any)?.message,
-            details: (error as any)?.details,
-            hint: (error as any)?.hint,
-            context: {
-              emailCliente: email.trim(),
-              nomeCliente: name.trim(),
-              data: format(date, "dd/MM/yyyy"),
-              hora: time,
-              profissionalNome: profName,
-            },
-          });
-        }
-      }).catch((invokeError) => {
-        console.error('Falha inesperada ao invocar send-booking-email:', {
-          error: invokeError,
-          context: {
-            emailCliente: email.trim(),
-            nomeCliente: name.trim(),
-            data: format(date, "dd/MM/yyyy"),
-            hora: time,
-            profissionalNome: profName,
-          },
-        });
-      });
+      }).catch(console.error);
     }
 
     setConfirmed(true);
   };
+
+  // Format duration for display
+  const durationLabel = useMemo(() => {
+    const h = Math.floor(totalDuration / 60);
+    const m = totalDuration % 60;
+    if (h > 0 && m > 0) return `${h}h${m}min`;
+    if (h > 0) return `${h}h`;
+    return `${m}min`;
+  }, [totalDuration]);
 
   if (confirmed) {
     return (
@@ -190,7 +196,7 @@ export default function BookingForm() {
               </span>.
             </p>
             <p className="text-muted-foreground text-sm">
-              Duração: 30 min
+              Duração: {durationLabel}
             </p>
           </div>
           <div className="flex flex-col gap-3">
@@ -268,25 +274,30 @@ export default function BookingForm() {
               Serviço(s) <span className="text-muted-foreground text-xs">(opcional)</span>
             </label>
             <div className="flex flex-wrap gap-2">
-              {services.map((s) => (
-                <button
-                  key={s}
-                  onClick={() => toggleService(s)}
-                  className={cn(
-                    "rounded-lg px-3 py-1.5 text-sm font-medium transition-all",
-                    selectedServices.includes(s)
-                      ? "gradient-primary text-primary-foreground shadow-sm"
-                      : "bg-secondary text-secondary-foreground hover:bg-accent"
-                  )}
-                >
-                  {s}
-                </button>
-              ))}
+              {services.map((s) => {
+                const dur = branchConfig ? getServiceDuration(branchConfig, s) : 30;
+                return (
+                  <button
+                    key={s}
+                    onClick={() => toggleService(s)}
+                    className={cn(
+                      "rounded-lg px-3 py-1.5 text-sm font-medium transition-all",
+                      selectedServices.includes(s)
+                        ? "gradient-primary text-primary-foreground shadow-sm"
+                        : "bg-secondary text-secondary-foreground hover:bg-accent"
+                    )}
+                  >
+                    {s}
+                    <span className="ml-1 text-[10px] opacity-70">({dur}min)</span>
+                  </button>
+                );
+              })}
             </div>
             {selectedServices.length > 0 && (
-              <p className="text-[10px] text-muted-foreground">
-                Selecionados: {selectedServices.join(", ")}
-              </p>
+              <div className="flex items-center gap-1.5 text-xs text-primary font-medium mt-1">
+                <Clock className="h-3.5 w-3.5" />
+                Duração total: {durationLabel}
+              </div>
             )}
           </div>
 
@@ -319,23 +330,48 @@ export default function BookingForm() {
           {/* Time */}
           {date && (
             <div className="space-y-1.5">
-              <label className="text-sm font-medium text-foreground">Horário</label>
+              <label className="text-sm font-medium text-foreground">
+                Horário
+                {selectedServices.length > 0 && (
+                  <span className="text-muted-foreground text-xs ml-1">(ocupa {durationLabel})</span>
+                )}
+              </label>
               <div className="grid grid-cols-4 gap-2">
-                {availableSlots.map((slot) => (
-                  <button
-                    key={slot}
-                    onClick={() => setTime(slot)}
-                    className={cn(
-                      "rounded-lg py-2 text-sm font-medium transition-all",
-                      time === slot
-                        ? "gradient-primary text-primary-foreground shadow-sm"
-                        : "bg-secondary text-secondary-foreground hover:bg-accent"
-                    )}
-                  >
-                    {slot}
-                  </button>
-                ))}
+                {availableSlots.map((slot) => {
+                  const isSelected = time === slot;
+                  const isCovered = !isSelected && coveredSlots.has(slot);
+
+                  return (
+                    <button
+                      key={slot}
+                      onClick={() => setTime(slot)}
+                      className={cn(
+                        "rounded-lg py-2 text-sm font-medium transition-all relative",
+                        isSelected
+                          ? "gradient-primary text-primary-foreground shadow-sm"
+                          : isCovered
+                          ? "bg-primary/15 text-primary border border-primary/30 ring-1 ring-primary/20"
+                          : "bg-secondary text-secondary-foreground hover:bg-accent"
+                      )}
+                    >
+                      {slot}
+                      {isCovered && (
+                        <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-primary" />
+                      )}
+                    </button>
+                  );
+                })}
               </div>
+              {time && totalDuration > 30 && (
+                <p className="text-[11px] text-muted-foreground mt-1">
+                  Horário ocupado: {time} até{" "}
+                  {(() => {
+                    const [h, m] = time.split(":").map(Number);
+                    const end = addMinutes(new Date(2000, 0, 1, h, m), totalDuration);
+                    return format(end, "HH:mm");
+                  })()}
+                </p>
+              )}
             </div>
           )}
         </div>
