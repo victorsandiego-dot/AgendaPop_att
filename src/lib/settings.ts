@@ -73,9 +73,25 @@ export async function saveSettings(userId: string, settings: Partial<Professiona
   if (settings.services !== undefined) updates.servicos = settings.services;
   if (settings.username !== undefined) updates.slug = settings.username;
 
-  const { error } = await supabase
+  // Try update first, then insert if no row exists
+  const { data: existing } = await supabase
     .from('profissionais')
-    .upsert(updates, { onConflict: 'user_id' });
+    .select('id')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  let error;
+  if (existing) {
+    const { user_id, ...updateFields } = updates;
+    ({ error } = await supabase
+      .from('profissionais')
+      .update(updateFields)
+      .eq('user_id', userId));
+  } else {
+    ({ error } = await supabase
+      .from('profissionais')
+      .insert(updates));
+  }
 
   if (error) {
     console.error('Erro ao salvar configurações (profissionais):', error);
