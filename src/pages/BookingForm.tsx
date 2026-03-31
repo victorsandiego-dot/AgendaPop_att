@@ -230,6 +230,12 @@ export default function BookingForm() {
             <Input placeholder="Digite o nome" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} />
           </div>
 
+          {/* Client email */}
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium text-foreground">E-mail do Cliente <span className="text-muted-foreground text-xs">(para confirmação)</span></label>
+            <Input type="email" placeholder="cliente@email.com" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={100} />
+          </div>
+
           {/* Phone / WhatsApp */}
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground">Telefone / WhatsApp</label>
