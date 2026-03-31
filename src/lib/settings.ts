@@ -72,9 +72,7 @@ export async function saveSettings(userId: string, settings: Partial<Professiona
   if (settings.workEndTime !== undefined) updates.horario_fim = settings.workEndTime;
   if (settings.branchType !== undefined) updates.ramo = settings.branchType;
   if (settings.services !== undefined) updates.servicos = settings.services;
-  if (settings.customBranchData !== undefined) updates.custom_branch_data = settings.customBranchData;
-  if (settings.username !== undefined) updates.username = settings.username;
-  if (settings.plan !== undefined) updates.plan = settings.plan;
+  if (settings.username !== undefined) updates.slug = settings.username;
 
   const { error } = await supabase
     .from('profissionais')
