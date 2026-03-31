@@ -36,46 +36,27 @@ export default function Subscription() {
     }
   }, [userId]);
 
+  const PLAN_LINKS: Record<string, string> = {
+    prata: 'https://www.mercadopago.com.br/subscriptions/checkout?preapproval_plan_id=aae002d50bd540a3b421b2503ff3d183',
+    ouro: 'https://www.mercadopago.com.br/subscriptions/checkout?preapproval_plan_id=14c4d182399b45deb31476cefa35e335',
+    diamante: 'https://www.mercadopago.com.br/subscriptions/checkout?preapproval_plan_id=cf30a47802b54422b812a59807c51c05',
+    platina: 'https://www.mercadopago.com.br/subscriptions/checkout?preapproval_plan_id=ba164f133d3241d3b68ace5a044dbd1c',
+  };
+
   const handleCheckout = async (plan: PlanType) => {
     if (!userId) return;
 
-    const planConfig = getPlanConfig(plan);
     if (plan === 'gratuito') {
       await supabase.from('profiles').update({ plan: 'gratuito' }).eq('user_id', userId);
       setCurrentPlan('gratuito');
       toast({ title: "Plano alterado", description: "Você voltou para o plano gratuito." });
+      navigate('/');
       return;
     }
 
-    setLoadingPlan(plan);
-
-    try {
-      const { data, error } = await supabase.functions.invoke('create-checkout', {
-        body: {
-          plan_id: plan,
-          plan_name: planConfig.name,
-          price: planConfig.priceValue,
-          user_id: userId,
-          user_email: user?.email || '',
-        },
-      });
-
-      if (error) throw error;
-
-      if (data?.init_point) {
-        window.location.href = data.init_point;
-      } else {
-        throw new Error('No checkout URL returned');
-      }
-    } catch (err: any) {
-      console.error('Checkout error:', err);
-      toast({
-        title: "Erro no checkout",
-        description: "Não foi possível iniciar o pagamento. Tente novamente.",
-        variant: "destructive",
-      });
-    } finally {
-      setLoadingPlan(null);
+    const link = PLAN_LINKS[plan];
+    if (link) {
+      window.open(link, '_blank', 'noopener,noreferrer');
     }
   };
 
