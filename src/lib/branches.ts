@@ -87,6 +87,7 @@ export const BRANCHES: BranchConfig[] = [
     icon: Wrench,
     color: 'hsl(45 80% 50%)',
     services: ['Orçamento', 'Reparo Urgente', 'Instalação', 'Manutenção Preventiva', 'Reforma'],
+    serviceDurations: { 'Orçamento': 30, 'Reparo Urgente': 60, 'Instalação': 90, 'Manutenção Preventiva': 60, 'Reforma': 120 },
     extraFieldLabel: 'Descrição do Problema',
     extraFieldPlaceholder: 'Descreva brevemente o serviço necessário...',
     whatsappTemplate: 'Olá {nome}, confirmando nosso agendamento de {servico} para amanhã, às {hora}. Até logo!',
