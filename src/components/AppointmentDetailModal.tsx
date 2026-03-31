@@ -12,9 +12,10 @@ interface Props {
   onDelete: (id: string) => void;
   onEdit: (appointment: Appointment) => void;
   plan: string;
+  businessName?: string;
 }
 
-export function AppointmentDetailModal({ appointment, open, onClose, onDelete, onEdit, plan }: Props) {
+export function AppointmentDetailModal({ appointment, open, onClose, onDelete, onEdit, plan, businessName }: Props) {
   const { toast } = useToast();
   const freePlan = isFreePlan(plan);
 
