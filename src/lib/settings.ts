@@ -67,7 +67,6 @@ export async function saveSettings(userId: string, settings: Partial<Professiona
 
   if (settings.businessName !== undefined) updates.nome_negocio = settings.businessName;
   if (settings.whatsappNumber !== undefined) updates.whatsapp = settings.whatsappNumber;
-  if (settings.workDays !== undefined) updates.work_days = settings.workDays;
   if (settings.workStartTime !== undefined) updates.horario_inicio = settings.workStartTime;
   if (settings.workEndTime !== undefined) updates.horario_fim = settings.workEndTime;
   if (settings.branchType !== undefined) updates.ramo = settings.branchType;
