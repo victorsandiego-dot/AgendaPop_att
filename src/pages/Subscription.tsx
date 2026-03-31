@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
-import { ArrowLeft, Check, Crown, Gem, Award, Shield, CreditCard } from "lucide-react";
+import { ArrowLeft, Check, Crown, Gem, Award, Shield, Star, CreditCard } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { PLANS, getPlanConfig, type PlanType } from "@/lib/subscription";
+import { PLANS, getPlanConfig, type PlanType } from "@/lib/plans";
 import { getSettings } from "@/lib/settings";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -10,10 +10,11 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 
 const PLAN_ICONS: Record<PlanType, typeof Crown> = {
-  bronze: Shield,
+  gratuito: Shield,
   prata: Award,
   ouro: Crown,
   diamante: Gem,
+  platina: Star,
 };
 
 export default function Subscription() {
@@ -21,12 +22,17 @@ export default function Subscription() {
   const { toast } = useToast();
   const { user } = useAuth();
   const userId = user?.id || '';
-  const [currentPlan, setCurrentPlan] = useState<PlanType>('bronze');
+  const [currentPlan, setCurrentPlan] = useState<PlanType>('gratuito');
   const [loadingPlan, setLoadingPlan] = useState<PlanType | null>(null);
 
   useEffect(() => {
     if (userId) {
-      getSettings(userId).then((s) => setCurrentPlan((s.plan as PlanType) || 'bronze'));
+      getSettings(userId).then((s) => {
+        const plan = s.plan || 'gratuito';
+        // Map old plan names
+        const mapped = plan === 'bronze' || plan === 'basic' ? 'gratuito' : plan;
+        setCurrentPlan(mapped as PlanType);
+      });
     }
   }, [userId]);
 
@@ -34,10 +40,9 @@ export default function Subscription() {
     if (!userId) return;
 
     const planConfig = getPlanConfig(plan);
-    if (plan === 'bronze') {
-      // Downgrade to free
-      await supabase.from('profiles').update({ plan: 'bronze' }).eq('user_id', userId);
-      setCurrentPlan('bronze');
+    if (plan === 'gratuito') {
+      await supabase.from('profiles').update({ plan: 'gratuito' }).eq('user_id', userId);
+      setCurrentPlan('gratuito');
       toast({ title: "Plano alterado", description: "Você voltou para o plano gratuito." });
       return;
     }
@@ -45,7 +50,6 @@ export default function Subscription() {
     setLoadingPlan(plan);
 
     try {
-      // Call edge function to create Mercado Pago checkout
       const { data, error } = await supabase.functions.invoke('create-checkout', {
         body: {
           plan_id: plan,
@@ -59,7 +63,6 @@ export default function Subscription() {
       if (error) throw error;
 
       if (data?.init_point) {
-        // Redirect to Mercado Pago checkout
         window.location.href = data.init_point;
       } else {
         throw new Error('No checkout URL returned');
@@ -76,6 +79,9 @@ export default function Subscription() {
     }
   };
 
+  const planOrder: PlanType[] = ['gratuito', 'prata', 'ouro', 'diamante', 'platina'];
+  const currentIndex = planOrder.indexOf(currentPlan);
+
   return (
     <div className="min-h-screen bg-background">
       <header className="gradient-primary px-4 pb-6 pt-5">
@@ -88,12 +94,11 @@ export default function Subscription() {
             Voltar
           </button>
           <h1 className="text-xl font-bold text-primary-foreground">Assinatura</h1>
-          <p className="text-primary-foreground/60 text-xs mt-0.5">Escolha o plano ideal para você</p>
+          <p className="text-primary-foreground/60 text-xs mt-0.5">Escolha o plano ideal para o seu negócio</p>
         </div>
       </header>
 
       <main className="mx-auto max-w-lg px-4 -mt-3 pb-8 space-y-4">
-        {/* Payment methods info */}
         <div className="rounded-xl bg-card p-3 shadow-card flex items-center gap-2 text-xs text-muted-foreground">
           <CreditCard className="h-4 w-4 text-primary shrink-0" />
           Pagamento via Mercado Pago: Pix, Cartão de Crédito ou Boleto
@@ -103,6 +108,8 @@ export default function Subscription() {
           const Icon = PLAN_ICONS[plan.id];
           const isCurrent = currentPlan === plan.id;
           const isLoading = loadingPlan === plan.id;
+          const planIndex = planOrder.indexOf(plan.id);
+          const isDowngrade = planIndex < currentIndex;
 
           return (
             <div
@@ -158,8 +165,10 @@ export default function Subscription() {
                     >
                       {isLoading ? (
                         <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current" />
-                      ) : plan.id === "bronze" ? (
+                      ) : plan.id === "gratuito" ? (
                         "Usar Grátis"
+                      ) : isDowngrade ? (
+                        "Fazer Downgrade"
                       ) : (
                         "Assinar Plano"
                       )}

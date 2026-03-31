@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, Plus, Users, TrendingUp, BarChart3, Settings
 import { useNavigate } from "react-router-dom";
 import { getAppointments, getUniqueClients, getRevenueSummary, deleteAppointment, type Appointment } from "@/lib/appointments";
 import { getBranchConfig } from "@/lib/branches";
-import { isFreePlan, hasReachedLimit, getPlanConfig } from "@/lib/subscription";
+import { isFreePlan, hasReachedLimit, getPlanConfig, checkAppointmentLimit } from "@/lib/plans";
 import { getSettings, type ProfessionalSettings } from "@/lib/settings";
 import { useAuth } from "@/contexts/AuthContext";
 import { WeeklyCalendar } from "@/components/WeeklyCalendar";
@@ -36,7 +36,7 @@ export default function Dashboard() {
   const branchConfig = settings ? getBranchConfig(settings.branchType, settings.customBranchData) : null;
   const BranchIcon = branchConfig?.icon;
   const freePlan = settings ? isFreePlan(settings.plan) : true;
-  const planConfig = settings ? getPlanConfig((settings.plan as any) || 'bronze') : getPlanConfig('bronze');
+  const planConfig = settings ? getPlanConfig((settings.plan as any) || 'gratuito') : getPlanConfig('gratuito');
 
   const reload = useCallback(async () => {
     if (!userId) return;
@@ -221,7 +221,7 @@ export default function Dashboard() {
                     }
                     return (
                       <div key={appt.id} onClick={() => setSelectedAppointment(appt)} className="cursor-pointer">
-                        <AppointmentCard appointment={appt} onUpdate={reload} plan={settings?.plan || 'bronze'} />
+                        <AppointmentCard appointment={appt} onUpdate={reload} plan={settings?.plan || 'gratuito'} />
                       </div>
                     );
                   })}
@@ -323,7 +323,7 @@ export default function Dashboard() {
           onClose={() => setSelectedAppointment(null)}
           onDelete={handleDeleteAppointment}
           onEdit={handleEditAppointment}
-          plan={settings?.plan || 'bronze'}
+          plan={settings?.plan || 'gratuito'}
         />
       )}
 

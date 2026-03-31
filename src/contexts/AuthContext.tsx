@@ -25,7 +25,7 @@ async function ensureProfile(userId: string) {
       work_days: [1, 2, 3, 4, 5],
       work_start_time: '08:00',
       work_end_time: '18:00',
-      plan: 'basic',
+      plan: 'gratuito',
     };
 
     // Use upsert — if trigger already created the profile, this just fills missing defaults
