@@ -8,10 +8,11 @@ interface AppointmentCardProps {
   appointment: Appointment;
   onUpdate: () => void;
   plan: string;
+  businessName?: string;
 }
 
-export function AppointmentCard({ appointment, onUpdate, plan }: AppointmentCardProps) {
-  const whatsAppUrl = generateWhatsAppLink(appointment);
+export function AppointmentCard({ appointment, onUpdate, plan, businessName }: AppointmentCardProps) {
+  const whatsAppUrl = generateWhatsAppLink(appointment, businessName);
   const { toast } = useToast();
   const freePlan = isFreePlan(plan);
 
