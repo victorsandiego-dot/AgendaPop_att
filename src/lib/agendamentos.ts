@@ -1,9 +1,9 @@
 import { supabase } from '@/lib/supabase';
 import { addMinutes, format } from 'date-fns';
 
-/** Format Date in UTC ISO to keep app and DB aligned */
-function toUTCISO(d: Date): string {
-  return d.toISOString();
+/** Salva data/hora em texto local (sem conversão UTC) */
+function toLocalDateTimeString(d: Date): string {
+  return format(d, 'yyyy-MM-dd HH:mm:ss');
 }
 
 export const DURACAO_PADRAO_MINUTOS = 30;
@@ -28,10 +28,10 @@ export function calcularFim(inicio: Date, duracaoMinutos: number): Date {
   return addMinutes(inicio, duracaoMinutos);
 }
 
-/** Exact conflict check: same professional_id + same data_hora_inicio */
+/** Conflito simplificado: mesmo profissional + mesmo texto de data_hora_inicio */
 export async function verificarConflito(
   profissionalId: string,
-  inicioISO: string,
+  inicioTexto: string,
   _fim?: string,
   excludeId?: string
 ): Promise<{ hasConflict: boolean; conflictId?: string }> {
@@ -42,9 +42,9 @@ export async function verificarConflito(
 
   let query = supabase
     .from('agendamentos')
-    .select('id, data_hora_inicio')
+    .select('id')
     .eq('profissional_id', profissionalId)
-    .eq('data_hora_inicio', inicioISO)
+    .eq('data_hora_inicio', inicioTexto)
     .eq('status', 'confirmado')
     .limit(1);
 
@@ -58,11 +58,9 @@ export async function verificarConflito(
     return { hasConflict: false };
   }
 
-  if (data && data.length > 0) {
-    return { hasConflict: true, conflictId: data[0].id };
-  }
-
-  return { hasConflict: false };
+  return data && data.length > 0
+    ? { hasConflict: true, conflictId: data[0].id }
+    : { hasConflict: false };
 }
 
 /** Save a new agendamento */
@@ -81,8 +79,8 @@ export async function salvarAgendamento(params: {
 
   const duracaoMinutos = params.duracaoMinutos || DURACAO_PADRAO_MINUTOS;
   const fim = calcularFim(params.inicio, duracaoMinutos);
-  const inicioISO = toUTCISO(params.inicio);
-  const fimISO = toUTCISO(fim);
+  const inicioTexto = toLocalDateTimeString(params.inicio);
+  const fimTexto = toLocalDateTimeString(fim);
 
   const { data, error } = await supabase
     .from('agendamentos')
@@ -92,8 +90,8 @@ export async function salvarAgendamento(params: {
       nome_cliente: params.nomeCliente,
       telefone: params.telefone || null,
       servico: params.servico || null,
-      data_hora_inicio: inicioISO,
-      data_hora_fim: fimISO,
+      data_hora_inicio: inicioTexto,
+      data_hora_fim: fimTexto,
       duracao_minutos: duracaoMinutos,
       status: 'confirmado',
     })
@@ -109,8 +107,8 @@ export async function salvarAgendamento(params: {
       payload: {
         user_id: params.userId,
         profissional_id: params.profissionalId,
-        data_hora_inicio: inicioISO,
-        data_hora_fim: fimISO,
+        data_hora_inicio: inicioTexto,
+        data_hora_fim: fimTexto,
       },
     });
     return { success: false, message: 'Erro ao salvar agendamento. Tente novamente.' };
@@ -124,18 +122,15 @@ export async function getAgendamentosDoDia(
   userId: string,
   date: Date
 ): Promise<Agendamento[]> {
-  const dayStart = new Date(date);
-  dayStart.setHours(0, 0, 0, 0);
-
-  const dayEnd = new Date(date);
-  dayEnd.setHours(23, 59, 59, 999);
+  const dayStart = `${format(date, 'yyyy-MM-dd')} 00:00:00`;
+  const dayEnd = `${format(date, 'yyyy-MM-dd')} 23:59:59`;
 
   const { data, error } = await supabase
     .from('agendamentos')
     .select('*')
     .eq('user_id', userId)
-    .gte('data_hora_inicio', dayStart.toISOString())
-    .lte('data_hora_inicio', dayEnd.toISOString())
+    .gte('data_hora_inicio', dayStart)
+    .lte('data_hora_inicio', dayEnd)
     .order('data_hora_inicio', { ascending: true });
 
   if (error) {
@@ -201,8 +196,8 @@ export async function editarAgendamento(
 
   const duracaoMinutos = params.duracaoMinutos || DURACAO_PADRAO_MINUTOS;
   const fim = calcularFim(params.inicio, duracaoMinutos);
-  const inicioISO = toUTCISO(params.inicio);
-  const fimISO = toUTCISO(fim);
+  const inicioTexto = toLocalDateTimeString(params.inicio);
+  const fimTexto = toLocalDateTimeString(fim);
 
   const { error } = await supabase
     .from('agendamentos')
@@ -211,8 +206,8 @@ export async function editarAgendamento(
       nome_cliente: params.nomeCliente,
       telefone: params.telefone || null,
       servico: params.servico || null,
-      data_hora_inicio: inicioISO,
-      data_hora_fim: fimISO,
+      data_hora_inicio: inicioTexto,
+      data_hora_fim: fimTexto,
       duracao_minutos: duracaoMinutos,
     })
     .eq('id', id);
