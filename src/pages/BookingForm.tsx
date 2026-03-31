@@ -63,6 +63,7 @@ export default function BookingForm() {
   const [settings, setSettings] = useState<ProfessionalSettings | null>(null);
   const [professionals, setProfessionals] = useState<{ id: string; name: string }[]>([]);
   const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [service, setService] = useState("");
   const [date, setDate] = useState<Date>();
