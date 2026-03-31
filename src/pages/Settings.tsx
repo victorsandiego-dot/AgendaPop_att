@@ -322,7 +322,7 @@ export default function SettingsPage() {
                       toast({ title: "Conta excluída", description: "Seus dados foram removidos. Redirecionando..." });
 
                       await signOut();
-                      navigate("/criar-conta");
+                      navigate("/signup");
                     } catch (err: any) {
                       console.error('Erro ao excluir conta:', err);
                       toast({ title: "Erro", description: "Não foi possível excluir. Tente novamente.", variant: "destructive" });
