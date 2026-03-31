@@ -323,7 +323,7 @@ export default function Dashboard() {
           onClose={() => setSelectedAppointment(null)}
           onDelete={handleDeleteAppointment}
           onEdit={handleEditAppointment}
-          plan={settings?.plan || 'bronze'}
+          plan={settings?.plan || 'gratuito'}
         />
       )}
 
