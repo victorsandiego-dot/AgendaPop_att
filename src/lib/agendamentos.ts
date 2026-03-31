@@ -1,6 +1,8 @@
 import { supabase } from '@/lib/supabase';
 import { addMinutes, format } from 'date-fns';
 
+export const DURACAO_PADRAO_MINUTOS = 30;
+
 export interface Agendamento {
   id: string;
   user_id: string;
@@ -16,9 +18,9 @@ export interface Agendamento {
   created_at: string;
 }
 
-/** Calculate end time: start + duration + 15min interval */
+/** Calculate end time: start + duration */
 export function calcularFim(inicio: Date, duracaoMinutos: number): Date {
-  return addMinutes(inicio, duracaoMinutos + 15);
+  return addMinutes(inicio, duracaoMinutos);
 }
 
 /** Check time overlap for same professional */
@@ -58,7 +60,8 @@ export async function salvarAgendamento(params: {
   inicio: Date;
   duracaoMinutos: number;
 }): Promise<{ success: boolean; message: string; data?: Agendamento }> {
-  const fim = calcularFim(params.inicio, params.duracaoMinutos);
+  const duracaoMinutos = DURACAO_PADRAO_MINUTOS;
+  const fim = calcularFim(params.inicio, duracaoMinutos);
   const inicioISO = params.inicio.toISOString();
   const fimISO = fim.toISOString();
 
@@ -80,14 +83,27 @@ export async function salvarAgendamento(params: {
       servico: params.servico || null,
       data_hora_inicio: inicioISO,
       data_hora_fim: fimISO,
-      duracao_minutos: params.duracaoMinutos,
+      duracao_minutos: duracaoMinutos,
       status: 'confirmado',
     })
     .select()
     .single();
 
   if (error) {
-    console.error('Erro ao salvar agendamento:', error);
+    console.error('Erro ao salvar agendamento:', {
+      code: error.code,
+      message: error.message,
+      details: error.details,
+      hint: error.hint,
+      payload: {
+        user_id: params.userId,
+        profissional_id: params.profissionalId,
+        nome_cliente: params.nomeCliente,
+        data_hora_inicio: inicioISO,
+        data_hora_fim: fimISO,
+        duracao_minutos: duracaoMinutos,
+      },
+    });
     return { success: false, message: 'Erro ao salvar agendamento. Tente novamente.' };
   }
 
@@ -104,7 +120,7 @@ export async function getAgendamentosDoDia(
 
   const { data, error } = await supabase
     .from('agendamentos')
-    .select('*, professionals(name)')
+    .select('*')
     .eq('user_id', userId)
     .gte('data_hora_inicio', dayStart)
     .lte('data_hora_inicio', dayEnd)
@@ -115,9 +131,12 @@ export async function getAgendamentosDoDia(
     return [];
   }
 
+  const profissionais = await getProfissionais(userId);
+  const profissionalMap = new Map(profissionais.map((p) => [p.id, p.name]));
+
   return (data || []).map((row: any) => ({
     ...row,
-    profissional_nome: row.professionals?.name || 'Profissional',
+    profissional_nome: profissionalMap.get(row.profissional_id) || 'Profissional',
   }));
 }
 
@@ -125,7 +144,7 @@ export async function getAgendamentosDoDia(
 export async function getTodosAgendamentos(userId: string): Promise<Agendamento[]> {
   const { data, error } = await supabase
     .from('agendamentos')
-    .select('*, professionals(name)')
+    .select('*')
     .eq('user_id', userId)
     .eq('status', 'confirmado')
     .order('data_hora_inicio', { ascending: true });
@@ -135,9 +154,12 @@ export async function getTodosAgendamentos(userId: string): Promise<Agendamento[
     return [];
   }
 
+  const profissionais = await getProfissionais(userId);
+  const profissionalMap = new Map(profissionais.map((p) => [p.id, p.name]));
+
   return (data || []).map((row: any) => ({
     ...row,
-    profissional_nome: row.professionals?.name || 'Profissional',
+    profissional_nome: profissionalMap.get(row.profissional_id) || 'Profissional',
   }));
 }
 
@@ -167,7 +189,8 @@ export async function editarAgendamento(
     duracaoMinutos: number;
   }
 ): Promise<{ success: boolean; message: string }> {
-  const fim = calcularFim(params.inicio, params.duracaoMinutos);
+  const duracaoMinutos = DURACAO_PADRAO_MINUTOS;
+  const fim = calcularFim(params.inicio, duracaoMinutos);
   const inicioISO = params.inicio.toISOString();
   const fimISO = fim.toISOString();
 
@@ -188,7 +211,7 @@ export async function editarAgendamento(
       servico: params.servico || null,
       data_hora_inicio: inicioISO,
       data_hora_fim: fimISO,
-      duracao_minutos: params.duracaoMinutos,
+      duracao_minutos: duracaoMinutos,
     })
     .eq('id', id);
 
@@ -202,17 +225,38 @@ export async function editarAgendamento(
 
 /** Get professionals for a user */
 export async function getProfissionais(userId: string): Promise<{ id: string; name: string }[]> {
-  const { data, error } = await supabase
-    .from('professionals')
-    .select('id, name')
-    .eq('user_id', userId)
-    .order('name');
+  const sources: Array<{ table: 'profissionais' | 'professionals'; columns: 'id, name' | 'id, nome' }> = [
+    { table: 'profissionais', columns: 'id, name' },
+    { table: 'profissionais', columns: 'id, nome' },
+    { table: 'professionals', columns: 'id, name' },
+    { table: 'professionals', columns: 'id, nome' },
+  ];
 
-  if (error) {
-    console.error('Erro ao buscar profissionais:', error);
-    return [];
+  let lastError: unknown = null;
+
+  for (const source of sources) {
+    const { data, error } = await supabase
+      .from(source.table)
+      .select(source.columns)
+      .eq('user_id', userId);
+
+    if (error) {
+      lastError = error;
+      continue;
+    }
+
+    const normalized = (data || [])
+      .map((row: any) => ({
+        id: row.id,
+        name: String(row.name ?? row.nome ?? 'Profissional'),
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+
+    return normalized;
   }
-  return data || [];
+
+  console.error('Erro ao buscar profissionais:', lastError);
+  return [];
 }
 
 /** Generate WhatsApp reminder link */
