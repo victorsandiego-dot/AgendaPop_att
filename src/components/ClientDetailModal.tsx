@@ -10,8 +10,20 @@ interface Props {
   businessName?: string;
 }
 
-export function ClientDetailModal({ client, appointments, open, onClose }: Props) {
+export function ClientDetailModal({ client, appointments, open, onClose, businessName }: Props) {
+  const { toast } = useToast();
   if (!open) return null;
+
+  const handleWhatsApp = () => {
+    const phone = client.phone.replace(/\D/g, '');
+    if (!phone) {
+      toast({ title: "Sem telefone", description: "Este cliente não tem telefone cadastrado.", variant: "destructive" });
+      return;
+    }
+    const text = encodeURIComponent(`Olá ${client.name}, aqui é da ${businessName || 'nossa empresa'}. Como podemos ajudar?`);
+    window.open(`https://wa.me/55${phone}?text=${text}`, "_blank", "noopener,noreferrer");
+    toast({ title: "WhatsApp aberto!", description: "O link será aberto em uma nova aba." });
+  };
 
   const clientAppointments = appointments
     .filter((a) => a.clientPhone.replace(/\D/g, "") === client.phone.replace(/\D/g, ""))
