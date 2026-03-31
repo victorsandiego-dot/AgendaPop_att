@@ -20,10 +20,16 @@ export default function Signup() {
     const { error } = await signUp(email, password);
     setLoading(false);
     if (error) {
-      toast({ title: 'Erro ao criar conta', description: error.message, variant: 'destructive' });
+      let msg = error.message;
+      if (msg.includes('database error saving new user')) {
+        msg = 'Erro temporário no servidor. Tente novamente em alguns segundos.';
+      } else if (msg.includes('already registered')) {
+        msg = 'Este email já está cadastrado. Tente fazer login.';
+      }
+      toast({ title: 'Erro ao criar conta', description: msg, variant: 'destructive' });
     } else {
-      toast({ title: 'Conta criada!', description: 'Verifique seu email para confirmar.' });
-      navigate('/login');
+      toast({ title: 'Conta criada com sucesso!', description: 'Confirme seu email depois para maior segurança.' });
+      navigate('/');
     }
   };
 

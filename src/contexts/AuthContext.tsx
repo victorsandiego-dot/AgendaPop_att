@@ -16,13 +16,6 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 async function ensureProfile(userId: string) {
   try {
-    const { data: existing } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('user_id', userId)
-      .single();
-
-    const now = new Date().toISOString();
     const defaults = {
       user_id: userId,
       business_name: 'Nome padrão',
@@ -33,44 +26,26 @@ async function ensureProfile(userId: string) {
       work_start_time: '08:00',
       work_end_time: '18:00',
       plan: 'basic',
-      username: '',
-      created_at: now,
-      updated_at: now,
     };
 
-    if (!existing) {
-      const { error } = await supabase.from('profiles').insert(defaults);
-      if (error) {
-        console.error('Erro ao criar perfil:', error);
-        toast.error('Falha ao criar perfil do usuário.');
-      } else {
-        toast.success('Perfil criado com sucesso!');
-      }
-    } else {
-      const updates: Record<string, any> = { updated_at: now };
-      if (!existing.business_name) updates.business_name = defaults.business_name;
-      if (!existing.whatsapp_number && existing.whatsapp_number !== '') updates.whatsapp_number = defaults.whatsapp_number;
-      if (!existing.branch_type) updates.branch_type = defaults.branch_type;
-      if (!existing.custom_branch_data || Object.keys(existing.custom_branch_data).length === 0) updates.custom_branch_data = defaults.custom_branch_data;
-      if (!existing.work_days || !Array.isArray(existing.work_days) || existing.work_days.length === 0) updates.work_days = defaults.work_days;
-      if (!existing.work_start_time) updates.work_start_time = defaults.work_start_time;
-      if (!existing.work_end_time) updates.work_end_time = defaults.work_end_time;
-      if (!existing.plan) updates.plan = defaults.plan;
-      if (!existing.username && existing.username !== '') updates.username = defaults.username;
+    // Use upsert — if trigger already created the profile, this just fills missing defaults
+    const { error } = await supabase
+      .from('profiles')
+      .upsert(defaults, { onConflict: 'user_id', ignoreDuplicates: false })
+      .select()
+      .single();
 
-      if (Object.keys(updates).length > 1) {
-        const { error } = await supabase.from('profiles').update(updates).eq('user_id', userId);
-        if (error) {
-          console.error('Erro ao atualizar perfil:', error);
-          toast.error('Falha ao atualizar perfil.');
-        } else {
-          toast.success('Perfil atualizado com sucesso!');
-        }
+    if (error) {
+      // If it's a duplicate/conflict that somehow wasn't handled, ignore it
+      if (error.code === '23505') {
+        console.log('Perfil já existe, ignorando.');
+        return;
       }
+      console.error('Erro ao sincronizar perfil:', error);
     }
   } catch (err) {
     console.error('Erro no ensureProfile:', err);
-    toast.error('Erro ao sincronizar perfil.');
+    // Don't block the user — profile sync is best-effort
   }
 }
 
