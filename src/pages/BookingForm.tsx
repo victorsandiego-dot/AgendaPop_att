@@ -135,26 +135,35 @@ export default function BookingForm() {
 
     const [h, m] = time.split(":").map(Number);
     const inicio = setMinutes(setHours(date, h), m);
-    const inicioISO = inicio.toISOString();
-    const debugInfo = `Data: ${format(date, "yyyy-MM-dd")}\nHora Início: ${time}\nHora Início UTC: ${inicioISO}\nProfissional ID: ${professionalId}`;
+    const dataSelecionada = format(date, "yyyy-MM-dd");
+    const horaSelecionada = time;
 
-    // Validação estrita no frontend: conflito somente se data_hora_inicio for EXATAMENTE igual
-    const { data: conflitoExato, error: erroConflito } = await supabase
+    const dayStart = `${dataSelecionada} 00:00:00`;
+    const dayEnd = `${dataSelecionada} 23:59:59`;
+
+    // Validação simplificada no frontend: mesmo texto de data + hora para o mesmo profissional
+    const { data: agendamentosNoDia, error: erroConflito } = await supabase
       .from("agendamentos")
       .select("id, data_hora_inicio")
       .eq("profissional_id", professionalId)
-      .eq("data_hora_inicio", inicioISO)
       .eq("status", "confirmado")
-      .limit(1);
+      .gte("data_hora_inicio", dayStart)
+      .lte("data_hora_inicio", dayEnd);
 
     if (erroConflito) {
       setSaving(false);
-      alert(debugInfo);
-      toast.error("Erro ao validar conflito", { description: "Confira os dados enviados." });
+      toast.error("Erro ao validar conflito", { description: "Tente novamente." });
       return;
     }
 
-    if ((conflitoExato || []).length > 0) {
+    const conflitoExato = (agendamentosNoDia || []).find((item: any) => {
+      const texto = String(item.data_hora_inicio || "").replace("T", " ");
+      const dataTexto = texto.slice(0, 10);
+      const horaTexto = texto.slice(11, 16);
+      return dataTexto === dataSelecionada && horaTexto === horaSelecionada;
+    });
+
+    if (conflitoExato) {
       setSaving(false);
       toast.error("Conflito de horário", {
         description: `Este serviço requer ${durationLabel} e conflita com um agendamento às ${time}.`,
@@ -175,7 +184,6 @@ export default function BookingForm() {
     setSaving(false);
 
     if (!result.success) {
-      alert(debugInfo);
       toast.error("Erro ao salvar", { description: result.message });
       return;
     }
