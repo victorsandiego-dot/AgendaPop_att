@@ -52,6 +52,13 @@ export function ClientDetailModal({ client, appointments, open, onClose, busines
             <CalendarDays className="h-4 w-4 text-primary" />
             <span className="text-muted-foreground">{client.count} agendamento{client.count !== 1 ? "s" : ""}</span>
           </div>
+          <button
+            onClick={handleWhatsApp}
+            className="w-full flex items-center justify-center gap-2 rounded-lg py-2 text-sm font-medium bg-[hsl(142,70%,45%)] hover:bg-[hsl(142,70%,40%)] text-white transition-colors"
+          >
+            <MessageCircle className="h-4 w-4" />
+            Enviar WhatsApp
+          </button>
         </div>
 
         <div className="px-5 pb-2">
