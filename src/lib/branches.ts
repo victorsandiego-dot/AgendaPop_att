@@ -18,9 +18,22 @@ export interface BranchConfig {
   icon: LucideIcon;
   color: string;
   services: string[];
+  /** Duration in minutes per service. Falls back to 30 if not specified. */
+  serviceDurations?: Record<string, number>;
   extraFieldLabel: string;
   extraFieldPlaceholder: string;
   whatsappTemplate?: string;
+}
+
+/** Get the duration (minutes) for a given service within a branch config */
+export function getServiceDuration(config: BranchConfig, serviceName: string): number {
+  return config.serviceDurations?.[serviceName] ?? 30;
+}
+
+/** Get the total duration for multiple selected services (sum of individual durations) */
+export function getTotalServiceDuration(config: BranchConfig, serviceNames: string[]): number {
+  if (serviceNames.length === 0) return 30;
+  return serviceNames.reduce((total, s) => total + getServiceDuration(config, s), 0);
 }
 
 export const BRANCHES: BranchConfig[] = [
