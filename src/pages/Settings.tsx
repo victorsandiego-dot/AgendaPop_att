@@ -34,17 +34,10 @@ export default function SettingsPage() {
     if (userId) {
       getSettings(userId).then((s) => {
         setSettingsState(s);
-        // Load services from customBranchData or branch defaults
-        const customData = s.customBranchData as Record<string, any> | null;
-        if (customData?.services && Array.isArray(customData.services)) {
-          setServices(customData.services);
-        } else {
-          const branch = BRANCHES.find(b => b.id === s.branchType);
-          setServices(branch?.services || []);
-        }
-        if (s.branchType === 'outros' && customData) {
-          setExtraLabel(customData.extraFieldLabel || '');
-          setExtraPlaceholder(customData.extraFieldPlaceholder || '');
+        setServices(s.services.length > 0 ? s.services : (BRANCHES.find(b => b.id === s.branchType)?.services || []));
+        if (s.branchType === 'outros' && s.customBranchData) {
+          setExtraLabel(s.customBranchData.extraFieldLabel || '');
+          setExtraPlaceholder(s.customBranchData.extraFieldPlaceholder || '');
         }
       });
     }
@@ -83,17 +76,22 @@ export default function SettingsPage() {
     const customBranchData = isCustom
       ? {
           ...(settings.customBranchData as Record<string, any> || {}),
-          services,
           extraFieldLabel: extraLabel,
           extraFieldPlaceholder: extraPlaceholder,
         }
-      : { services };
+      : settings.customBranchData;
 
-    await saveSettings(userId, {
-      ...settings,
-      customBranchData: customBranchData as Record<string, any>,
-    });
-    toast({ title: "Configurações salvas!", description: "Suas preferências foram atualizadas." });
+    try {
+      await saveSettings(userId, {
+        ...settings,
+        services,
+        customBranchData: customBranchData as Record<string, any>,
+      });
+      toast({ title: "Configurações salvas!", description: "Seus dados foram atualizados na tabela profissionais." });
+    } catch (err: any) {
+      console.error('Erro ao salvar:', err);
+      toast({ title: "Erro ao salvar", description: err?.message || "Tente novamente.", variant: "destructive" });
+    }
   };
 
   return (
