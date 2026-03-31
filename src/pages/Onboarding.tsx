@@ -5,6 +5,7 @@ import { saveSettings } from "@/lib/settings";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { Plus, X, Check, ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
+import { toast } from "sonner";
 import agendaPopIcon from "@/assets/agendapop-icon.png";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
