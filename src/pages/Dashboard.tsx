@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, Plus, Users, TrendingUp, BarChart3, Settings
 import { useNavigate } from "react-router-dom";
 import { getAppointments, getUniqueClients, getRevenueSummary, deleteAppointment, type Appointment } from "@/lib/appointments";
 import { getBranchConfig } from "@/lib/branches";
-import { isFreePlan, hasReachedLimit, getPlanConfig } from "@/lib/subscription";
+import { isFreePlan, hasReachedLimit, getPlanConfig, checkAppointmentLimit } from "@/lib/plans";
 import { getSettings, type ProfessionalSettings } from "@/lib/settings";
 import { useAuth } from "@/contexts/AuthContext";
 import { WeeklyCalendar } from "@/components/WeeklyCalendar";

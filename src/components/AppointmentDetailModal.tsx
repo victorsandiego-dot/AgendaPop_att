@@ -1,6 +1,6 @@
 import { User, Phone, Scissors, CalendarDays, Clock, FileText, MessageCircle, Pencil, Trash2, X } from "lucide-react";
 import { type Appointment, generateWhatsAppLink, formatDateBR } from "@/lib/appointments";
-import { isFreePlan } from "@/lib/subscription";
+import { isFreePlan } from "@/lib/plans";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { PremiumLock } from "@/components/PremiumLock";

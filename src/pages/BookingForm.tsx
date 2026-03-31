@@ -62,6 +62,21 @@ export default function BookingForm() {
 
   const handleSubmit = async () => {
     if (!canSubmit || !date || !userId) return;
+
+    // Check plan limit before saving
+    const plan = settings?.plan || 'gratuito';
+    const { checkAppointmentLimit } = await import("@/lib/plans");
+    const limitCheck = await checkAppointmentLimit(userId, plan);
+
+    if (!limitCheck.allowed) {
+      const { toast } = await import("sonner");
+      toast.error("Limite atingido", {
+        description: limitCheck.message,
+      });
+      navigate("/assinatura");
+      return;
+    }
+
     await saveAppointment(userId, {
       clientName: name.trim(),
       clientPhone: phone.trim(),
