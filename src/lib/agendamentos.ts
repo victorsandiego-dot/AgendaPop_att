@@ -121,8 +121,8 @@ export async function getAgendamentosDoDia(
   userId: string,
   date: Date
 ): Promise<Agendamento[]> {
-  const dayStart = `${format(date, 'yyyy-MM-dd')} 00:00:00`;
-  const dayEnd = `${format(date, 'yyyy-MM-dd')} 23:59:59`;
+  const dayStart = `${format(date, 'yyyy-MM-dd')} 00:00`;
+  const dayEnd = `${format(date, 'yyyy-MM-dd')} 23:59`;
 
   const { data, error } = await supabase
     .from('agendamentos')
