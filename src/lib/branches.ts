@@ -54,6 +54,7 @@ export const BRANCHES: BranchConfig[] = [
     icon: Heart,
     color: 'hsl(0 70% 55%)',
     services: ['Consulta', 'Retorno', 'Exame', 'Avaliação', 'Procedimento'],
+    serviceDurations: { 'Consulta': 30, 'Retorno': 20, 'Exame': 60, 'Avaliação': 45, 'Procedimento': 60 },
     extraFieldLabel: 'Primeira vez ou Retorno?',
     extraFieldPlaceholder: 'Primeira vez / Retorno',
     whatsappTemplate: 'Olá {nome}, confirmando sua consulta de {servico} às {hora}. Por favor, chegue com 20 minutos de antecedência.',
