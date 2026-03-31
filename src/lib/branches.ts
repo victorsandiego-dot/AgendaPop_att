@@ -76,6 +76,7 @@ export const BRANCHES: BranchConfig[] = [
     icon: GraduationCap,
     color: 'hsl(210 70% 55%)',
     services: ['Aula Individual', 'Pacote Mensal', 'Aula em Dupla', 'Reforço Escolar', 'Preparatório'],
+    serviceDurations: { 'Aula Individual': 60, 'Pacote Mensal': 60, 'Aula em Dupla': 60, 'Reforço Escolar': 60, 'Preparatório': 90 },
     extraFieldLabel: 'Matéria/Assunto',
     extraFieldPlaceholder: 'Ex: Matemática, Inglês...',
     whatsappTemplate: 'Olá {nome}, confirmando nosso agendamento de {servico} para amanhã, às {hora}. Até logo!',
