@@ -22,7 +22,7 @@ import {
 import { getBranchConfig } from "@/lib/branches";
 import { getSettings, type ProfessionalSettings } from "@/lib/settings";
 import { useAuth } from "@/contexts/AuthContext";
-import { DURACAO_PADRAO_MINUTOS, salvarAgendamento, getProfissionais } from "@/lib/agendamentos";
+import { DURACAO_PADRAO_MINUTOS, salvarAgendamento } from "@/lib/agendamentos";
 import { supabase } from "@/lib/supabase";
 import { checkAppointmentLimit } from "@/lib/plans";
 import { toast } from "sonner";
