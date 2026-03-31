@@ -34,8 +34,9 @@ const DAYS = [
 export default function SettingsPage() {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const userId = user?.id || '';
+  const [deleting, setDeleting] = useState(false);
   const [settings, setSettingsState] = useState<ProfessionalSettings | null>(null);
   const [services, setServices] = useState<string[]>([]);
   const [newService, setNewService] = useState("");
