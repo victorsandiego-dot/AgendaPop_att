@@ -84,11 +84,9 @@ export default function Onboarding() {
 
     try {
       await saveSettings(userId, {
-        branchType,
         businessName: businessName.trim(),
         whatsappNumber: whatsappNumber.replace(/\D/g, ""),
         username: username.trim() || null,
-        services: selectedServices,
       });
       toast.success("Configuração salva com sucesso!");
       navigate("/");
