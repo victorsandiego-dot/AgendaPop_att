@@ -98,6 +98,7 @@ export const BRANCHES: BranchConfig[] = [
     icon: PersonStanding,
     color: 'hsl(280 60% 55%)',
     services: ['Aula Experimental', 'Sessão Individual', 'Sessão em Grupo'],
+    serviceDurations: { 'Aula Experimental': 50, 'Sessão Individual': 50, 'Sessão em Grupo': 50 },
     extraFieldLabel: 'Nível',
     extraFieldPlaceholder: 'Iniciante / Intermediário / Avançado',
     whatsappTemplate: 'Oi {nome}! Tudo pronto para nossa aula de {servico} às {hora}? Não esqueça a garrafinha de água e a toalha! Até já.',
