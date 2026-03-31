@@ -22,7 +22,7 @@ import {
 import { getBranchConfig } from "@/lib/branches";
 import { getSettings, type ProfessionalSettings } from "@/lib/settings";
 import { useAuth } from "@/contexts/AuthContext";
-import { DURACAO_PADRAO_MINUTOS, salvarAgendamento, getProfissionais } from "@/lib/agendamentos";
+import { DURACAO_PADRAO_MINUTOS, salvarAgendamento } from "@/lib/agendamentos";
 import { supabase } from "@/lib/supabase";
 import { checkAppointmentLimit } from "@/lib/plans";
 import { toast } from "sonner";
@@ -54,13 +54,21 @@ export default function BookingForm() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (userId) {
-      getSettings(userId).then(setSettings);
-      getProfissionais(userId).then((profs) => {
-        setProfessionals(profs);
-        if (profs.length === 1) setProfessionalId(profs[0].id);
+    if (!userId) return;
+    getSettings(userId).then(setSettings);
+    // Fetch the logged-in user's own record from profissionais
+    supabase
+      .from('profissionais')
+      .select('id, nome_negocio')
+      .eq('user_id', userId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data) {
+          const prof = { id: data.id, name: data.nome_negocio || 'Meu Negócio' };
+          setProfessionals([prof]);
+          setProfessionalId(prof.id);
+        }
       });
-    }
   }, [userId]);
 
   const branchConfig = settings
