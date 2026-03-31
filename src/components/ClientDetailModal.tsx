@@ -1,11 +1,13 @@
-import { X, User, Phone, CalendarDays, Clock } from "lucide-react";
+import { X, User, Phone, CalendarDays, Clock, MessageCircle } from "lucide-react";
 import { type Appointment, formatDateBR } from "@/lib/appointments";
+import { useToast } from "@/hooks/use-toast";
 
 interface Props {
   client: { name: string; phone: string; count: number };
   appointments: Appointment[];
   open: boolean;
   onClose: () => void;
+  businessName?: string;
 }
 
 export function ClientDetailModal({ client, appointments, open, onClose }: Props) {
