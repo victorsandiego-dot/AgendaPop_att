@@ -97,9 +97,9 @@ export default function Dashboard() {
               <div>
                 <p className="text-primary-foreground/70 text-sm font-medium flex items-center gap-1.5">
                   {BranchIcon && <BranchIcon className="h-3.5 w-3.5" />}
-                  {branchConfig?.label || "Painel do Profissional"}
+                  {settings?.whatsappNumber ? `WhatsApp: ${settings.whatsappNumber}` : (branchConfig?.label || "Painel do Profissional")}
                 </p>
-                <h1 className="text-xl font-bold text-primary-foreground">AgendaPop</h1>
+                <h1 className="text-xl font-bold text-primary-foreground">{settings?.businessName || "AgendaPop"}</h1>
               </div>
             </div>
             <div className="flex items-center gap-2">
