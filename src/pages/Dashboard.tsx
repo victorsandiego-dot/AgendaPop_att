@@ -94,11 +94,13 @@ export default function Dashboard() {
           <div className="flex items-center justify-between mb-1">
             <div className="flex items-center gap-3">
 {(() => {
-                const displayName = settings?.businessName || branchConfig?.label || settings?.branchType || '';
-                const initial = displayName ? displayName.charAt(0).toUpperCase() : '';
+                const businessLabel = settings?.businessName && settings.businessName.trim().length > 0
+                  ? settings.businessName.trim()
+                  : (branchConfig?.label || settings?.branchType || '');
+                const initial = businessLabel.charAt(0).toUpperCase() || '?';
                 const AVATAR_COLORS = ['#2D5A5A', '#4A6984', '#8B435C', '#B08D57', '#546E7A'];
-                const colorIndex = displayName
-                  ? displayName.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0) % AVATAR_COLORS.length
+                const colorIndex = businessLabel
+                  ? businessLabel.split('').reduce((acc: number, c: string) => acc + c.charCodeAt(0), 0) % AVATAR_COLORS.length
                   : 0;
                 const bgColor = AVATAR_COLORS[colorIndex];
                 return (
@@ -106,7 +108,7 @@ export default function Dashboard() {
                     className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold shrink-0"
                     style={{ backgroundColor: bgColor, color: '#fff' }}
                   >
-                    {initial || '?'}
+                    {initial}
                   </div>
                 );
               })()}
