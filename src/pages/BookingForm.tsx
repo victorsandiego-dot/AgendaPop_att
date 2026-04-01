@@ -392,6 +392,7 @@ export default function BookingForm() {
                     d < new Date(new Date().setHours(0, 0, 0, 0)) ||
                     (settings ? !settings.workDays.includes(d.getDay()) : false)
                   }
+                  locale={ptBR}
                   initialFocus
                   className="p-3 pointer-events-auto"
                 />

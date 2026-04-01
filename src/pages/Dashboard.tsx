@@ -333,16 +333,14 @@ export default function Dashboard() {
         )}
       </main>
 
-      {/* FAB */}
-      <div className="fixed bottom-6 right-6">
-        <Button
-          size="lg"
-          onClick={handleNewAppointment}
-          className="h-14 w-14 rounded-full gradient-primary shadow-lg hover:shadow-xl transition-all p-0"
-        >
-          <Plus className="h-6 w-6" />
-        </Button>
-      </div>
+      {/* FAB — above bottom nav */}
+      <button
+        onClick={handleNewAppointment}
+        className="fixed right-5 z-[60] h-14 w-14 rounded-full shadow-lg hover:shadow-xl transition-all flex items-center justify-center"
+        style={{ bottom: '80px', background: 'linear-gradient(135deg, #BF953F, #FCF6BA, #B38728)' }}
+      >
+        <Plus className="h-7 w-7 text-black" />
+      </button>
 
       {/* Modals */}
       {selectedAppointment && (
