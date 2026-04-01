@@ -27,7 +27,9 @@ export default function Dashboard() {
   const [settings, setSettings] = useState<ProfessionalSettings | null>(null);
   const [clients, setClients] = useState<{ name: string; phone: string; count: number }[]>([]);
   const [revenue, setRevenue] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState<"agenda" | "clientes" | "resumo" | "assinatura">("agenda");
+  const [searchParams] = useSearchParams();
+  const initialTab = (searchParams.get("tab") as "agenda" | "clientes" | "resumo") || "agenda";
+  const [activeTab, setActiveTab] = useState<"agenda" | "clientes" | "resumo" | "assinatura">(initialTab);
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
   const [selectedClient, setSelectedClient] = useState<{ name: string; phone: string; count: number } | null>(null);
   const [summaryModal, setSummaryModal] = useState<{ title: string; appointments?: Appointment[]; clients?: { name: string; phone: string; count: number }[] } | null>(null);
