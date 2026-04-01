@@ -1,5 +1,5 @@
 import { Clock, User, Scissors, MessageCircle, Sparkles } from "lucide-react";
-import { type Appointment, generateWhatsAppLink, markAsSeen } from "@/lib/appointments";
+import { type Appointment, generateWhatsAppLink, openWhatsAppLink, markAsSeen } from "@/lib/appointments";
 import { isFreePlan } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
