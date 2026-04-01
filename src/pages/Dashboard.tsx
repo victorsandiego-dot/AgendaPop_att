@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { format, addWeeks, subWeeks } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { ChevronLeft, ChevronRight, Plus, Users, TrendingUp, BarChart3, Settings, Lock, Crown, CalendarDays, LogOut, MessageCircle } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { getAppointments, getUniqueClients, getRevenueSummary, deleteAppointment, type Appointment } from "@/lib/appointments";
 import { getBranchConfig } from "@/lib/branches";
 import { isFreePlan, hasReachedLimit, getPlanConfig, checkAppointmentLimit } from "@/lib/plans";
@@ -13,6 +13,8 @@ import { AppointmentCard } from "@/components/AppointmentCard";
 import { AppointmentDetailModal } from "@/components/AppointmentDetailModal";
 import { ClientDetailModal } from "@/components/ClientDetailModal";
 import { SummaryDetailModal } from "@/components/SummaryDetailModal";
+import { BottomNav } from "@/components/BottomNav";
+import { InstallPrompt } from "@/components/InstallPrompt";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 
