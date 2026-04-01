@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { format, setHours, setMinutes, addMinutes } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { ArrowLeft, CalendarDays, Check, Clock } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, Clock, MessageCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,14 @@ import { salvarAgendamento } from "@/lib/agendamentos";
 import { supabase } from "@/lib/supabase";
 import { checkAppointmentLimit } from "@/lib/plans";
 import { toast } from "sonner";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { generateWhatsAppLink, formatDateBR } from "@/lib/appointments";
 
 const TIME_SLOTS = [
   "06:00", "06:30", "07:00", "07:30",
@@ -56,8 +64,8 @@ export default function BookingForm() {
   const [date, setDate] = useState<Date>();
   const [time, setTime] = useState("");
   const [professionalId, setProfessionalId] = useState("");
-  const [confirmed, setConfirmed] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [successModalOpen, setSuccessModalOpen] = useState(false);
 
   useEffect(() => {
     if (!userId) return;
@@ -188,8 +196,6 @@ export default function BookingForm() {
       return;
     }
 
-    toast.success(result.message);
-
     if (email.trim()) {
       const profName = professionals.find(p => p.id === professionalId)?.name || 'Profissional';
       supabase.functions.invoke('send-booking-email', {
@@ -203,7 +209,30 @@ export default function BookingForm() {
       }).catch(console.error);
     }
 
-    setConfirmed(true);
+    setSuccessModalOpen(true);
+  };
+
+  const whatsappLink = date && time ? generateWhatsAppLink({
+    id: '',
+    clientName: name.trim(),
+    clientPhone: phone.replace(/\D/g, ''),
+    service: selectedServices.join(', ') || 'atendimento',
+    date: format(date, 'yyyy-MM-dd'),
+    time,
+    isNew: false,
+  }) : '';
+
+  const handleWhatsAppAndClose = () => {
+    if (whatsappLink) {
+      window.open(whatsappLink, '_blank', 'noopener,noreferrer');
+    }
+    setSuccessModalOpen(false);
+    setName(''); setEmail(''); setPhone(''); setSelectedServices([]); setDate(undefined); setTime('');
+  };
+
+  const handleCloseModal = () => {
+    setSuccessModalOpen(false);
+    setName(''); setEmail(''); setPhone(''); setSelectedServices([]); setDate(undefined); setTime('');
   };
 
   // Format duration for display
@@ -215,38 +244,7 @@ export default function BookingForm() {
     return `${m}min`;
   }, [totalDuration]);
 
-  if (confirmed) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center px-4">
-        <div className="max-w-sm w-full text-center space-y-6">
-          <div className="mx-auto w-20 h-20 rounded-full gradient-primary flex items-center justify-center shadow-lg">
-            <Check className="h-10 w-10 text-primary-foreground" />
-          </div>
-          <div className="space-y-2">
-            <h1 className="text-2xl font-bold text-foreground">Agendamento Confirmado!</h1>
-            <p className="text-muted-foreground text-sm">
-              {name}, seu horário está reservado para{" "}
-              <span className="font-semibold text-foreground">
-                {date && format(date, "dd/MM/yyyy")} às {time}
-              </span>.
-            </p>
-            <p className="text-muted-foreground text-sm">
-              Duração: {durationLabel}
-            </p>
-          </div>
-          <div className="flex flex-col gap-3">
-            <Button onClick={() => navigate("/")} className="gradient-primary">Voltar ao Painel</Button>
-            <Button variant="outline" onClick={() => {
-              setConfirmed(false);
-              setName(""); setEmail(""); setPhone(""); setSelectedServices([]); setDate(undefined); setTime("");
-            }}>
-              Novo Agendamento
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  
 
   return (
     <div className="min-h-screen bg-background">
@@ -432,6 +430,40 @@ export default function BookingForm() {
           {saving ? "Salvando..." : "Confirmar Agendamento"}
         </Button>
       </main>
+
+      {/* Modal de Sucesso com WhatsApp */}
+      <Dialog open={successModalOpen} onOpenChange={(open) => { if (!open) handleCloseModal(); }}>
+        <DialogContent className="max-w-sm text-center">
+          <DialogHeader className="items-center">
+            <div className="mx-auto w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mb-2">
+              <Check className="h-8 w-8 text-green-600" />
+            </div>
+            <DialogTitle className="text-xl">Agendamento Confirmado!</DialogTitle>
+            <DialogDescription>
+              {name}, seu horário está reservado para{" "}
+              <span className="font-semibold text-foreground">
+                {date && format(date, "dd/MM/yyyy")} às {time}
+              </span>.
+              <br />
+              Duração: {durationLabel}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-3 mt-4">
+            {whatsappLink && (
+              <Button
+                onClick={handleWhatsAppAndClose}
+                className="w-full h-12 text-base font-semibold bg-green-500 hover:bg-green-600 text-white"
+              >
+                <MessageCircle className="mr-2 h-5 w-5" />
+                Enviar Mensagem via WhatsApp
+              </Button>
+            )}
+            <Button variant="outline" onClick={handleCloseModal}>
+              Fechar
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
