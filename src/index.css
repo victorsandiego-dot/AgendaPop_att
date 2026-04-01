@@ -69,7 +69,8 @@
 
 @layer utilities {
   .gradient-primary {
-    background: linear-gradient(135deg, hsl(40 50% 45%), hsl(40 55% 55%));
+    background: linear-gradient(135deg, #BF953F, #FCF6BA, #B38728, #FBF5B7, #AA771C);
+    color: #000000;
   }
 
   .gradient-dark {

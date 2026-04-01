@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { Plus, X, Check, ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import agendaPopIcon from "@/assets/agendapop-icon.png";
+const agendaPopIcon = '/android-chrome-192x192.png';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
