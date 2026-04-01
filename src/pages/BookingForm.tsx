@@ -26,6 +26,14 @@ import { salvarAgendamento } from "@/lib/agendamentos";
 import { supabase } from "@/lib/supabase";
 import { checkAppointmentLimit } from "@/lib/plans";
 import { toast } from "sonner";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { generateWhatsAppLink, formatDateBR } from "@/lib/appointments";
 
 const TIME_SLOTS = [
   "06:00", "06:30", "07:00", "07:30",
