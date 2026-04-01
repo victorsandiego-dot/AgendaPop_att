@@ -4,6 +4,30 @@
 
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
+/* Calendar dark theme improvements */
+.rdp-day {
+  color: hsl(var(--foreground)) !important;
+}
+.rdp-day_selected {
+  background: linear-gradient(135deg, #BF953F, #D4AF37) !important;
+  color: #000 !important;
+  font-weight: 700 !important;
+}
+.rdp-day_today:not(.rdp-day_selected) {
+  border: 2px solid #D4AF37 !important;
+  color: #D4AF37 !important;
+  font-weight: 700 !important;
+}
+.rdp-head_cell {
+  color: hsl(var(--muted-foreground)) !important;
+}
+.rdp-caption_label {
+  color: hsl(var(--foreground)) !important;
+}
+.rdp-nav_button {
+  color: hsl(var(--foreground)) !important;
+}
+
 @layer base {
   :root {
     --background: 0 0% 0%;
