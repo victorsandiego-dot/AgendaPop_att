@@ -127,7 +127,20 @@ export function generateWhatsAppLink(appt: Appointment, businessName?: string): 
 
   const text = `Olá ${appt.clientName}, seu agendamento de ${appt.service || 'atendimento'} foi confirmado para o dia ${formatDateBR(appt.date)} às ${appt.time}!`;
 
-  return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+  // Detect mobile (touch device) vs desktop
+  const isMobile = /Android|iPhone|iPad|iPod|Opera Mini|IEMobile|WPDesktop/i.test(navigator.userAgent)
+    || ('ontouchstart' in window && window.innerWidth < 1024);
+
+  if (isMobile) {
+    return `whatsapp://send?phone=${phone}&text=${encodeURIComponent(text)}`;
+  }
+  return `https://web.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(text)}`;
+}
+
+/** Opens WhatsApp link correctly on both mobile and desktop, always in a new tab/window */
+export function openWhatsAppLink(url: string) {
+  if (!url) return;
+  window.open(url, '_blank', 'noopener,noreferrer');
 }
 
 export function formatDateBR(dateStr: string): string {
