@@ -42,6 +42,9 @@ export default function SettingsPage() {
   const [newService, setNewService] = useState("");
   const [extraLabel, setExtraLabel] = useState("");
   const [extraPlaceholder, setExtraPlaceholder] = useState("");
+  const [editingBusiness, setEditingBusiness] = useState(false);
+  const [backupBusiness, setBackupBusiness] = useState<{ businessName: string; whatsappNumber: string } | null>(null);
+  const [savingBusiness, setSavingBusiness] = useState(false);
 
   useEffect(() => {
     if (userId) {
