@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { format, addWeeks, subWeeks } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { ChevronLeft, ChevronRight, Plus, Users, TrendingUp, BarChart3, Settings, Lock, Crown, CalendarDays, LogOut, MessageCircle } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { getAppointments, getUniqueClients, getRevenueSummary, deleteAppointment, type Appointment } from "@/lib/appointments";
 import { getBranchConfig } from "@/lib/branches";
 import { isFreePlan, hasReachedLimit, getPlanConfig, checkAppointmentLimit } from "@/lib/plans";
@@ -13,6 +13,8 @@ import { AppointmentCard } from "@/components/AppointmentCard";
 import { AppointmentDetailModal } from "@/components/AppointmentDetailModal";
 import { ClientDetailModal } from "@/components/ClientDetailModal";
 import { SummaryDetailModal } from "@/components/SummaryDetailModal";
+import { BottomNav } from "@/components/BottomNav";
+import { InstallPrompt } from "@/components/InstallPrompt";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 
@@ -25,7 +27,9 @@ export default function Dashboard() {
   const [settings, setSettings] = useState<ProfessionalSettings | null>(null);
   const [clients, setClients] = useState<{ name: string; phone: string; count: number }[]>([]);
   const [revenue, setRevenue] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState<"agenda" | "clientes" | "resumo" | "assinatura">("agenda");
+  const [searchParams] = useSearchParams();
+  const initialTab = (searchParams.get("tab") as "agenda" | "clientes" | "resumo") || "agenda";
+  const [activeTab, setActiveTab] = useState<"agenda" | "clientes" | "resumo" | "assinatura">(initialTab);
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
   const [selectedClient, setSelectedClient] = useState<{ name: string; phone: string; count: number } | null>(null);
   const [summaryModal, setSummaryModal] = useState<{ title: string; appointments?: Appointment[]; clients?: { name: string; phone: string; count: number }[] } | null>(null);
@@ -142,30 +146,7 @@ export default function Dashboard() {
         </div>
       </header>
 
-      {/* Tabs */}
-      <div className="mx-auto max-w-lg px-4 -mt-4">
-        <div className="flex rounded-xl bg-card shadow-card p-1 gap-1 mb-4">
-          {([
-            { key: "agenda" as const, label: "Agenda", icon: CalendarDays },
-            { key: "clientes" as const, label: "Clientes", icon: Users },
-            { key: "resumo" as const, label: "Resumo", icon: BarChart3 },
-            { key: "assinatura" as const, label: "Planos", icon: Crown },
-          ]).map(({ key, label, icon: Icon }) => (
-            <button
-              key={key}
-              onClick={() => key === "assinatura" ? navigate("/assinatura") : setActiveTab(key)}
-              className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-semibold transition-all ${
-                activeTab === key
-                  ? "gradient-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
+      {/* Tabs removed — using BottomNav instead */}
 
       {/* Free plan warning */}
       {freePlan && reachedLimit && (
@@ -378,6 +359,8 @@ export default function Dashboard() {
           onClose={() => setSummaryModal(null)}
         />
       )}
+      <BottomNav activeTab={activeTab} onTabChange={(tab) => setActiveTab(tab as any)} />
+      <InstallPrompt />
     </div>
   );
 }
