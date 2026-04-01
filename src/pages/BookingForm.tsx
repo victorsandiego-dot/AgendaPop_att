@@ -196,7 +196,26 @@ export default function BookingForm() {
       return;
     }
 
-    // Confirmação exclusiva via WhatsApp (email removido)
+    // Refresh booked times after saving
+    if (date) {
+      const dataSelecionada = format(date, "yyyy-MM-dd");
+      const dayStart = `${dataSelecionada} 00:00`;
+      const dayEnd = `${dataSelecionada} 23:59`;
+      supabase
+        .from("agendamentos")
+        .select("data_hora_inicio")
+        .eq("profissional_id", professionalId)
+        .eq("status", "confirmado")
+        .gte("data_hora_inicio", dayStart)
+        .lte("data_hora_inicio", dayEnd)
+        .then(({ data: rows }) => {
+          const times = (rows || []).map((r: any) => {
+            const txt = String(r.data_hora_inicio || "").replace("T", " ");
+            return txt.slice(11, 16);
+          });
+          setBookedTimes(times);
+        });
+    }
 
     setSuccessModalOpen(true);
   };
