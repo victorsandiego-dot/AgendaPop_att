@@ -5,12 +5,15 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 /* Calendar dark theme improvements */
-.rdp-day {
-  color: hsl(var(--foreground)) !important;
+/* Calendar dark theme — maximum contrast */
+.rdp-day,
+.rdp button[name="day"] {
+  color: #FFFFFF !important;
 }
-.rdp-day_selected {
+.rdp-day_selected,
+.rdp button[name="day"][aria-selected="true"] {
   background: linear-gradient(135deg, #BF953F, #D4AF37) !important;
-  color: #000 !important;
+  color: #000000 !important;
   font-weight: 700 !important;
 }
 .rdp-day_today:not(.rdp-day_selected) {
@@ -18,14 +21,25 @@
   color: #D4AF37 !important;
   font-weight: 700 !important;
 }
+.rdp-day_outside {
+  color: rgba(255, 255, 255, 0.35) !important;
+}
+.rdp-day_disabled {
+  color: rgba(255, 255, 255, 0.25) !important;
+}
 .rdp-head_cell {
-  color: hsl(var(--muted-foreground)) !important;
+  color: rgba(255, 255, 255, 0.7) !important;
 }
 .rdp-caption_label {
-  color: hsl(var(--foreground)) !important;
+  color: #FFFFFF !important;
 }
 .rdp-nav_button {
-  color: hsl(var(--foreground)) !important;
+  color: #FFFFFF !important;
+}
+.rdp-cell,
+.rdp-table {
+  position: relative;
+  z-index: 10;
 }
 
 @layer base {
