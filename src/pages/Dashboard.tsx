@@ -15,7 +15,7 @@ import { ClientDetailModal } from "@/components/ClientDetailModal";
 import { SummaryDetailModal } from "@/components/SummaryDetailModal";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import agendaPopIcon from "@/assets/agendapop-icon.png";
+
 
 export default function Dashboard() {
   const { user, signOut } = useAuth();
