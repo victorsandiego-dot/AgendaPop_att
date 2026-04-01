@@ -1,5 +1,5 @@
 import { User, Phone, Scissors, CalendarDays, Clock, FileText, MessageCircle, Pencil, Trash2, X } from "lucide-react";
-import { type Appointment, generateWhatsAppLink, formatDateBR } from "@/lib/appointments";
+import { type Appointment, generateWhatsAppLink, openWhatsAppLink, formatDateBR } from "@/lib/appointments";
 import { isFreePlan } from "@/lib/plans";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -28,7 +28,7 @@ export function AppointmentDetailModal({ appointment, open, onClose, onDelete, o
       toast({ title: "Sem telefone", description: "Este cliente não tem telefone cadastrado.", variant: "destructive" });
       return;
     }
-    window.open(url, "_blank", "noopener,noreferrer");
+    openWhatsAppLink(url);
     toast({ title: "WhatsApp aberto!", description: "O link será aberto em uma nova aba." });
   };
 
