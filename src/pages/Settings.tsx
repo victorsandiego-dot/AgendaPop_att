@@ -66,12 +66,22 @@ export default function SettingsPage() {
   const BranchIcon = branchConfig?.icon || Scissors;
 
   const toggleDay = (day: number) => {
-    setSettingsState((s) => s ? ({
-      ...s,
-      workDays: s.workDays.includes(day)
-        ? s.workDays.filter((d) => d !== day)
-        : [...s.workDays, day].sort(),
-    }) : s);
+    setSettingsState((s) => {
+      if (!s) return s;
+      const ws = { ...s.weekSchedule };
+      ws[String(day)] = { ...ws[String(day)], open: !ws[String(day)]?.open };
+      const workDays = Object.entries(ws).filter(([, v]) => v.open).map(([k]) => Number(k)).sort();
+      return { ...s, weekSchedule: ws, workDays };
+    });
+  };
+
+  const updateDayTime = (day: number, field: 'start' | 'end', value: string) => {
+    setSettingsState((s) => {
+      if (!s) return s;
+      const ws = { ...s.weekSchedule };
+      ws[String(day)] = { ...ws[String(day)], [field]: value };
+      return { ...s, weekSchedule: ws };
+    });
   };
 
   const addService = () => {
