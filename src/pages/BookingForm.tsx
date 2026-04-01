@@ -196,18 +196,7 @@ export default function BookingForm() {
       return;
     }
 
-    if (email.trim()) {
-      const profName = professionals.find(p => p.id === professionalId)?.name || 'Profissional';
-      supabase.functions.invoke('send-booking-email', {
-        body: {
-          nomeCliente: name.trim(),
-          emailCliente: email.trim(),
-          data: format(date, "dd/MM/yyyy"),
-          hora: time,
-          profissionalNome: profName,
-        },
-      }).catch(console.error);
-    }
+    // Confirmação exclusiva via WhatsApp (email removido)
 
     setSuccessModalOpen(true);
   };
