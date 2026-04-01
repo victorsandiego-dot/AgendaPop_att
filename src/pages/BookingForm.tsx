@@ -64,8 +64,8 @@ export default function BookingForm() {
   const [date, setDate] = useState<Date>();
   const [time, setTime] = useState("");
   const [professionalId, setProfessionalId] = useState("");
-  const [confirmed, setConfirmed] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [successModalOpen, setSuccessModalOpen] = useState(false);
 
   useEffect(() => {
     if (!userId) return;
