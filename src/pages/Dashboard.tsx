@@ -15,7 +15,7 @@ import { ClientDetailModal } from "@/components/ClientDetailModal";
 import { SummaryDetailModal } from "@/components/SummaryDetailModal";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import agendaPopIcon from "@/assets/agendapop-icon.png";
+
 
 export default function Dashboard() {
   const { user, signOut } = useAuth();
@@ -93,10 +93,25 @@ export default function Dashboard() {
         <div className="mx-auto max-w-lg">
           <div className="flex items-center justify-between mb-1">
             <div className="flex items-center gap-3">
-              <img src={agendaPopIcon} alt="AgendaPop" className="h-10 w-10 rounded-xl" />
+              {(() => {
+                const professionName = branchConfig?.label || settings?.branchType || '';
+                const initial = professionName.charAt(0).toUpperCase() || 'A';
+                const AVATAR_COLORS = ['#2D5A5A', '#4A6984', '#8B435C', '#B08D57', '#546E7A'];
+                const colorIndex = professionName
+                  ? professionName.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0) % AVATAR_COLORS.length
+                  : Math.floor(Math.random() * AVATAR_COLORS.length);
+                const bgColor = AVATAR_COLORS[colorIndex];
+                return (
+                  <div
+                    className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold shrink-0"
+                    style={{ backgroundColor: bgColor, color: '#fff' }}
+                  >
+                    {initial}
+                  </div>
+                );
+              })()}
               <div>
                 <p className="text-primary-foreground/70 text-sm font-medium flex items-center gap-1.5">
-                  {BranchIcon && <BranchIcon className="h-3.5 w-3.5" />}
                   {settings?.whatsappNumber ? `WhatsApp: ${settings.whatsappNumber}` : (branchConfig?.label || "Painel do Profissional")}
                 </p>
                 <h1 className="text-xl font-bold text-primary-foreground">{settings?.businessName || "AgendaPop"}</h1>
