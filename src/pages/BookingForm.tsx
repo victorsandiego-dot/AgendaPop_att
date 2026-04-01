@@ -232,7 +232,7 @@ export default function BookingForm() {
 
   const handleWhatsAppAndClose = () => {
     if (whatsappLink) {
-      window.open(whatsappLink, '_blank', 'noreferrer');
+      openWhatsAppLink(whatsappLink);
     }
     setSuccessModalOpen(false);
     setName(''); setPhone(''); setSelectedServices([]); setDate(undefined); setTime('');

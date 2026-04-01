@@ -24,7 +24,7 @@ export function AppointmentCard({ appointment, onUpdate, plan, businessName }: A
   const handleWhatsAppClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     if (freePlan) return;
-    window.open(whatsAppUrl, "_blank", "noreferrer");
+    openWhatsAppLink(whatsAppUrl);
     toast({
       title: "Lembrete enviado!",
       description: "O WhatsApp será aberto em uma nova aba.",

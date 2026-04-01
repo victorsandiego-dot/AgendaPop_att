@@ -28,7 +28,7 @@ export function AppointmentDetailModal({ appointment, open, onClose, onDelete, o
       toast({ title: "Sem telefone", description: "Este cliente não tem telefone cadastrado.", variant: "destructive" });
       return;
     }
-    window.open(url, "_blank", "noopener,noreferrer");
+    openWhatsAppLink(url);
     toast({ title: "WhatsApp aberto!", description: "O link será aberto em uma nova aba." });
   };
 
