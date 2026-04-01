@@ -393,14 +393,24 @@ export default function BookingForm() {
                 {availableSlots.map((slot) => {
                   const isSelected = time === slot;
                   const isCovered = !isSelected && coveredSlots.has(slot);
+                  const isBooked = bookedTimes.includes(slot);
 
                   return (
                     <button
                       key={slot}
-                      onClick={() => setTime(slot)}
+                      disabled={isBooked}
+                      onClick={() => {
+                        if (isBooked) {
+                          toast.error("Horário indisponível", { description: "Este horário já foi preenchido." });
+                          return;
+                        }
+                        setTime(slot);
+                      }}
                       className={cn(
                         "rounded-lg py-2 text-sm font-medium transition-all relative",
-                        isSelected
+                        isBooked
+                          ? "bg-muted text-muted-foreground/50 opacity-60 cursor-not-allowed line-through"
+                          : isSelected
                           ? "gradient-primary text-primary-foreground shadow-sm"
                           : isCovered
                           ? "bg-primary/15 text-primary border border-primary/30 ring-1 ring-primary/20"
@@ -408,7 +418,7 @@ export default function BookingForm() {
                       )}
                     >
                       {slot}
-                      {isCovered && (
+                      {isCovered && !isBooked && (
                         <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-primary" />
                       )}
                     </button>
