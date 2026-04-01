@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import agendaPopIcon from '@/assets/agendapop-icon.png';
+const agendaPopIcon = '/android-chrome-192x192.png';
 
 export default function ResetPassword() {
   const [password, setPassword] = useState('');
