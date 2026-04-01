@@ -58,7 +58,6 @@ export default function BookingForm() {
   const [settings, setSettings] = useState<ProfessionalSettings | null>(null);
   const [professionals, setProfessionals] = useState<{ id: string; name: string }[]>([]);
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const [date, setDate] = useState<Date>();
@@ -66,6 +65,7 @@ export default function BookingForm() {
   const [professionalId, setProfessionalId] = useState("");
   const [saving, setSaving] = useState(false);
   const [successModalOpen, setSuccessModalOpen] = useState(false);
+  const [bookedTimes, setBookedTimes] = useState<string[]>([]);
 
   useEffect(() => {
     if (!userId) return;
@@ -126,7 +126,7 @@ export default function BookingForm() {
     return covered;
   }, [time, totalDuration, availableSlots]);
 
-  const canSubmit = name.trim() && phone.trim() && date && time && professionalId;
+  const canSubmit = name.trim() && phone.replace(/\D/g, '').length >= 10 && date && time && professionalId;
 
   const handleSubmit = async () => {
     if (!canSubmit || !date || !userId) return;
@@ -196,17 +196,25 @@ export default function BookingForm() {
       return;
     }
 
-    if (email.trim()) {
-      const profName = professionals.find(p => p.id === professionalId)?.name || 'Profissional';
-      supabase.functions.invoke('send-booking-email', {
-        body: {
-          nomeCliente: name.trim(),
-          emailCliente: email.trim(),
-          data: format(date, "dd/MM/yyyy"),
-          hora: time,
-          profissionalNome: profName,
-        },
-      }).catch(console.error);
+    // Refresh booked times after saving
+    if (date) {
+      const dataSelecionada = format(date, "yyyy-MM-dd");
+      const dayStart = `${dataSelecionada} 00:00`;
+      const dayEnd = `${dataSelecionada} 23:59`;
+      supabase
+        .from("agendamentos")
+        .select("data_hora_inicio")
+        .eq("profissional_id", professionalId)
+        .eq("status", "confirmado")
+        .gte("data_hora_inicio", dayStart)
+        .lte("data_hora_inicio", dayEnd)
+        .then(({ data: rows }) => {
+          const times = (rows || []).map((r: any) => {
+            const txt = String(r.data_hora_inicio || "").replace("T", " ");
+            return txt.slice(11, 16);
+          });
+          setBookedTimes(times);
+        });
     }
 
     setSuccessModalOpen(true);
@@ -224,15 +232,15 @@ export default function BookingForm() {
 
   const handleWhatsAppAndClose = () => {
     if (whatsappLink) {
-      window.open(whatsappLink, '_blank', 'noopener,noreferrer');
+      window.open(whatsappLink, '_blank', 'noreferrer');
     }
     setSuccessModalOpen(false);
-    setName(''); setEmail(''); setPhone(''); setSelectedServices([]); setDate(undefined); setTime('');
+    setName(''); setPhone(''); setSelectedServices([]); setDate(undefined); setTime('');
   };
 
   const handleCloseModal = () => {
     setSuccessModalOpen(false);
-    setName(''); setEmail(''); setPhone(''); setSelectedServices([]); setDate(undefined); setTime('');
+    setName(''); setPhone(''); setSelectedServices([]); setDate(undefined); setTime('');
   };
 
   // Format duration for display
@@ -244,7 +252,30 @@ export default function BookingForm() {
     return `${m}min`;
   }, [totalDuration]);
 
-  
+  // Fetch booked times when date or professional changes
+  useEffect(() => {
+    if (!date || !professionalId) { setBookedTimes([]); return; }
+    const dataSelecionada = format(date, "yyyy-MM-dd");
+    const dayStart = `${dataSelecionada} 00:00`;
+    const dayEnd = `${dataSelecionada} 23:59`;
+
+    supabase
+      .from("agendamentos")
+      .select("data_hora_inicio")
+      .eq("profissional_id", professionalId)
+      .eq("status", "confirmado")
+      .gte("data_hora_inicio", dayStart)
+      .lte("data_hora_inicio", dayEnd)
+      .then(({ data: rows }) => {
+        const times = (rows || []).map((r: any) => {
+          const txt = String(r.data_hora_inicio || "").replace("T", " ");
+          return txt.slice(11, 16);
+        });
+        setBookedTimes(times);
+      });
+  }, [date, professionalId]);
+
+
 
   return (
     <div className="min-h-screen bg-background">
@@ -289,15 +320,10 @@ export default function BookingForm() {
             <Input placeholder="Digite o nome" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} />
           </div>
 
-          {/* Client email */}
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium text-foreground">E-mail do Cliente <span className="text-muted-foreground text-xs">(para confirmação)</span></label>
-            <Input type="email" placeholder="cliente@email.com" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={100} />
-          </div>
 
           {/* Phone / WhatsApp */}
           <div className="space-y-1.5">
-            <label className="text-sm font-medium text-foreground">Telefone / WhatsApp</label>
+            <label className="text-sm font-medium text-foreground">Telefone / WhatsApp <span className="text-destructive">*</span></label>
             <Input
               placeholder="(11) 99999-9999"
               value={phone}
@@ -386,14 +412,24 @@ export default function BookingForm() {
                 {availableSlots.map((slot) => {
                   const isSelected = time === slot;
                   const isCovered = !isSelected && coveredSlots.has(slot);
+                  const isBooked = bookedTimes.includes(slot);
 
                   return (
                     <button
                       key={slot}
-                      onClick={() => setTime(slot)}
+                      disabled={isBooked}
+                      onClick={() => {
+                        if (isBooked) {
+                          toast.error("Horário indisponível", { description: "Este horário já foi preenchido." });
+                          return;
+                        }
+                        setTime(slot);
+                      }}
                       className={cn(
                         "rounded-lg py-2 text-sm font-medium transition-all relative",
-                        isSelected
+                        isBooked
+                          ? "bg-muted text-muted-foreground/50 opacity-60 cursor-not-allowed line-through"
+                          : isSelected
                           ? "gradient-primary text-primary-foreground shadow-sm"
                           : isCovered
                           ? "bg-primary/15 text-primary border border-primary/30 ring-1 ring-primary/20"
@@ -401,7 +437,7 @@ export default function BookingForm() {
                       )}
                     >
                       {slot}
-                      {isCovered && (
+                      {isCovered && !isBooked && (
                         <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-primary" />
                       )}
                     </button>
