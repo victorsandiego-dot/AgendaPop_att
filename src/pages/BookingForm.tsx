@@ -221,7 +221,7 @@ export default function BookingForm() {
 
   const handleCloseModal = () => {
     setSuccessModalOpen(false);
-    setName(''); setEmail(''); setPhone(''); setSelectedServices([]); setDate(undefined); setTime('');
+    setName(''); setPhone(''); setSelectedServices([]); setDate(undefined); setTime('');
   };
 
   // Format duration for display
