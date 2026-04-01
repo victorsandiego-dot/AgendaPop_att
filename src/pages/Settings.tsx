@@ -128,9 +128,25 @@ export default function SettingsPage() {
       <main className="mx-auto max-w-lg px-4 -mt-3 pb-8 space-y-5">
         {/* Business Info */}
         <div className="rounded-2xl bg-card p-5 shadow-card space-y-5">
-          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-            <Building2 className="h-4 w-4 text-primary" />
-            Dados do Negócio
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <Building2 className="h-4 w-4 text-primary" />
+              Dados do Negócio
+            </div>
+            {!editingBusiness && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-xs gap-1.5 text-primary"
+                onClick={() => {
+                  setBackupBusiness({ businessName: settings.businessName, whatsappNumber: settings.whatsappNumber });
+                  setEditingBusiness(true);
+                }}
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                Editar Dados
+              </Button>
+            )}
           </div>
 
           <div className="space-y-1.5">
@@ -140,6 +156,8 @@ export default function SettingsPage() {
               value={settings.businessName}
               onChange={(e) => setSettingsState((s) => s ? ({ ...s, businessName: e.target.value }) : s)}
               maxLength={100}
+              readOnly={!editingBusiness}
+              className={cn(!editingBusiness && "opacity-60 cursor-default")}
             />
           </div>
 
@@ -155,11 +173,51 @@ export default function SettingsPage() {
                 setSettingsState((s) => s ? ({ ...s, whatsappNumber: e.target.value.replace(/\D/g, "") }) : s)
               }
               maxLength={13}
+              readOnly={!editingBusiness}
+              className={cn(!editingBusiness && "opacity-60 cursor-default")}
             />
             <p className="text-[11px] text-muted-foreground">
               Usado nos links de lembrete enviados aos clientes.
             </p>
           </div>
+
+          {editingBusiness && (
+            <div className="flex gap-2 pt-1">
+              <Button
+                className="flex-1 gradient-primary font-semibold"
+                disabled={savingBusiness}
+                onClick={async () => {
+                  if (!userId || !settings) return;
+                  setSavingBusiness(true);
+                  try {
+                    await saveSettings(userId, { businessName: settings.businessName, whatsappNumber: settings.whatsappNumber });
+                    setEditingBusiness(false);
+                    setBackupBusiness(null);
+                    toast({ title: "Dados atualizados!", description: "Nome e WhatsApp foram salvos com sucesso." });
+                  } catch (err: any) {
+                    toast({ title: "Erro ao salvar", description: err?.message || "Tente novamente.", variant: "destructive" });
+                  } finally {
+                    setSavingBusiness(false);
+                  }
+                }}
+              >
+                <Save className="h-4 w-4 mr-1.5" />
+                {savingBusiness ? "Salvando..." : "Salvar Alterações"}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  if (backupBusiness) {
+                    setSettingsState((s) => s ? ({ ...s, ...backupBusiness }) : s);
+                  }
+                  setEditingBusiness(false);
+                  setBackupBusiness(null);
+                }}
+              >
+                Cancelar
+              </Button>
+            </div>
+          )}
 
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground">Ramo de Atuação</label>
