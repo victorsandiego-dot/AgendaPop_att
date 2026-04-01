@@ -233,7 +233,30 @@ export default function BookingForm() {
     return `${m}min`;
   }, [totalDuration]);
 
-  
+  // Fetch booked times when date or professional changes
+  useEffect(() => {
+    if (!date || !professionalId) { setBookedTimes([]); return; }
+    const dataSelecionada = format(date, "yyyy-MM-dd");
+    const dayStart = `${dataSelecionada} 00:00`;
+    const dayEnd = `${dataSelecionada} 23:59`;
+
+    supabase
+      .from("agendamentos")
+      .select("data_hora_inicio")
+      .eq("profissional_id", professionalId)
+      .eq("status", "confirmado")
+      .gte("data_hora_inicio", dayStart)
+      .lte("data_hora_inicio", dayEnd)
+      .then(({ data: rows }) => {
+        const times = (rows || []).map((r: any) => {
+          const txt = String(r.data_hora_inicio || "").replace("T", " ");
+          return txt.slice(11, 16);
+        });
+        setBookedTimes(times);
+      });
+  }, [date, professionalId]);
+
+
 
   return (
     <div className="min-h-screen bg-background">
