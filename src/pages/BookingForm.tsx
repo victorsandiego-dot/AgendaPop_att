@@ -430,6 +430,40 @@ export default function BookingForm() {
           {saving ? "Salvando..." : "Confirmar Agendamento"}
         </Button>
       </main>
+
+      {/* Modal de Sucesso com WhatsApp */}
+      <Dialog open={successModalOpen} onOpenChange={(open) => { if (!open) handleCloseModal(); }}>
+        <DialogContent className="max-w-sm text-center">
+          <DialogHeader className="items-center">
+            <div className="mx-auto w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mb-2">
+              <Check className="h-8 w-8 text-green-600" />
+            </div>
+            <DialogTitle className="text-xl">Agendamento Confirmado!</DialogTitle>
+            <DialogDescription>
+              {name}, seu horário está reservado para{" "}
+              <span className="font-semibold text-foreground">
+                {date && format(date, "dd/MM/yyyy")} às {time}
+              </span>.
+              <br />
+              Duração: {durationLabel}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-3 mt-4">
+            {whatsappLink && (
+              <Button
+                onClick={handleWhatsAppAndClose}
+                className="w-full h-12 text-base font-semibold bg-green-500 hover:bg-green-600 text-white"
+              >
+                <MessageCircle className="mr-2 h-5 w-5" />
+                Enviar Mensagem via WhatsApp
+              </Button>
+            )}
+            <Button variant="outline" onClick={handleCloseModal}>
+              Fechar
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
