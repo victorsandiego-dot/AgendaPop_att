@@ -213,7 +213,7 @@ export default function BookingForm() {
 
   const handleWhatsAppAndClose = () => {
     if (whatsappLink) {
-      window.open(whatsappLink, '_blank', 'noopener,noreferrer');
+      window.open(whatsappLink, '_blank', 'noreferrer');
     }
     setSuccessModalOpen(false);
     setName(''); setEmail(''); setPhone(''); setSelectedServices([]); setDate(undefined); setTime('');
