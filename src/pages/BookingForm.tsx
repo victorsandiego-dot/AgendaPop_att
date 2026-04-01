@@ -175,7 +175,7 @@ export default function BookingForm() {
       userId,
       profissionalId: professionalId,
       nomeCliente: name.trim(),
-      telefone: phone.trim() || undefined,
+      telefone: phone.replace(/\D/g, '') || undefined,
       servico: selectedServices.length > 0 ? selectedServices.join(", ") : undefined,
       inicio,
       duracaoMinutos: totalDuration,
@@ -300,7 +300,20 @@ export default function BookingForm() {
           {/* Phone / WhatsApp */}
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground">Telefone / WhatsApp</label>
-            <Input placeholder="(11) 99999-9999" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} />
+            <Input
+              placeholder="(11) 99999-9999"
+              value={phone}
+              onChange={(e) => {
+                let digits = e.target.value.replace(/\D/g, '').slice(0, 11);
+                let masked = '';
+                if (digits.length > 0) masked += '(' + digits.slice(0, 2);
+                if (digits.length >= 2) masked += ') ';
+                if (digits.length > 2) masked += digits.slice(2, 7);
+                if (digits.length > 7) masked += '-' + digits.slice(7, 11);
+                setPhone(masked);
+              }}
+              maxLength={16}
+            />
           </div>
 
           {/* Service (optional, multi-select) */}
