@@ -117,13 +117,17 @@ export async function getBookedTimes(userId: string, date: string): Promise<stri
 }
 
 export function generateWhatsAppLink(appt: Appointment, businessName?: string): string {
-  const phone = appt.clientPhone.replace(/\D/g, '');
+  let phone = appt.clientPhone.replace(/\D/g, '');
   if (!phone) return '';
 
-  const text = `Olá ${appt.clientName}, aqui é da ${businessName || 'nossa empresa'}. Confirmamos seu agendamento de ${appt.service} para o dia ${formatDateBR(appt.date)} às ${appt.time}. Esperamos por você!`;
+  // Avoid duplicating country code
+  if (!phone.startsWith('55')) {
+    phone = '55' + phone;
+  }
 
-  const message = encodeURIComponent(text);
-  return `https://wa.me/55${phone}?text=${message}`;
+  const text = `Olá ${appt.clientName}, seu agendamento de ${appt.service || 'atendimento'} foi confirmado para o dia ${formatDateBR(appt.date)} às ${appt.time}!`;
+
+  return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }
 
 export function formatDateBR(dateStr: string): string {

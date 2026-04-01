@@ -244,38 +244,7 @@ export default function BookingForm() {
     return `${m}min`;
   }, [totalDuration]);
 
-  if (confirmed) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center px-4">
-        <div className="max-w-sm w-full text-center space-y-6">
-          <div className="mx-auto w-20 h-20 rounded-full gradient-primary flex items-center justify-center shadow-lg">
-            <Check className="h-10 w-10 text-primary-foreground" />
-          </div>
-          <div className="space-y-2">
-            <h1 className="text-2xl font-bold text-foreground">Agendamento Confirmado!</h1>
-            <p className="text-muted-foreground text-sm">
-              {name}, seu horário está reservado para{" "}
-              <span className="font-semibold text-foreground">
-                {date && format(date, "dd/MM/yyyy")} às {time}
-              </span>.
-            </p>
-            <p className="text-muted-foreground text-sm">
-              Duração: {durationLabel}
-            </p>
-          </div>
-          <div className="flex flex-col gap-3">
-            <Button onClick={() => navigate("/")} className="gradient-primary">Voltar ao Painel</Button>
-            <Button variant="outline" onClick={() => {
-              setConfirmed(false);
-              setName(""); setEmail(""); setPhone(""); setSelectedServices([]); setDate(undefined); setTime("");
-            }}>
-              Novo Agendamento
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  
 
   return (
     <div className="min-h-screen bg-background">
