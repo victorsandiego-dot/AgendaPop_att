@@ -33,7 +33,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { generateWhatsAppLink, formatDateBR } from "@/lib/appointments";
+import { generateWhatsAppLink, openWhatsAppLink, formatDateBR } from "@/lib/appointments";
 
 const TIME_SLOTS = [
   "06:00", "06:30", "07:00", "07:30",
