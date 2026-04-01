@@ -196,8 +196,6 @@ export default function BookingForm() {
       return;
     }
 
-    toast.success(result.message);
-
     if (email.trim()) {
       const profName = professionals.find(p => p.id === professionalId)?.name || 'Profissional';
       supabase.functions.invoke('send-booking-email', {
@@ -211,7 +209,30 @@ export default function BookingForm() {
       }).catch(console.error);
     }
 
-    setConfirmed(true);
+    setSuccessModalOpen(true);
+  };
+
+  const whatsappLink = date && time ? generateWhatsAppLink({
+    id: '',
+    clientName: name.trim(),
+    clientPhone: phone.replace(/\D/g, ''),
+    service: selectedServices.join(', ') || 'atendimento',
+    date: format(date, 'yyyy-MM-dd'),
+    time,
+    isNew: false,
+  }) : '';
+
+  const handleWhatsAppAndClose = () => {
+    if (whatsappLink) {
+      window.open(whatsappLink, '_blank', 'noopener,noreferrer');
+    }
+    setSuccessModalOpen(false);
+    setName(''); setEmail(''); setPhone(''); setSelectedServices([]); setDate(undefined); setTime('');
+  };
+
+  const handleCloseModal = () => {
+    setSuccessModalOpen(false);
+    setName(''); setEmail(''); setPhone(''); setSelectedServices([]); setDate(undefined); setTime('');
   };
 
   // Format duration for display
