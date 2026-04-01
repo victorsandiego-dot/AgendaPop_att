@@ -216,7 +216,7 @@ export default function BookingForm() {
       window.open(whatsappLink, '_blank', 'noreferrer');
     }
     setSuccessModalOpen(false);
-    setName(''); setEmail(''); setPhone(''); setSelectedServices([]); setDate(undefined); setTime('');
+    setName(''); setPhone(''); setSelectedServices([]); setDate(undefined); setTime('');
   };
 
   const handleCloseModal = () => {
