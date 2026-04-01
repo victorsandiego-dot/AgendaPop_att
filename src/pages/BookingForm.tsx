@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { format, setHours, setMinutes, addMinutes } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { ArrowLeft, CalendarDays, Check, Clock } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, Clock, MessageCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
