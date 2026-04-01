@@ -281,7 +281,7 @@ export default function BookingForm() {
 
           {/* Phone / WhatsApp */}
           <div className="space-y-1.5">
-            <label className="text-sm font-medium text-foreground">Telefone / WhatsApp</label>
+            <label className="text-sm font-medium text-foreground">Telefone / WhatsApp <span className="text-destructive">*</span></label>
             <Input
               placeholder="(11) 99999-9999"
               value={phone}
