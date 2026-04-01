@@ -146,30 +146,7 @@ export default function Dashboard() {
         </div>
       </header>
 
-      {/* Tabs */}
-      <div className="mx-auto max-w-lg px-4 -mt-4">
-        <div className="flex rounded-xl bg-card shadow-card p-1 gap-1 mb-4">
-          {([
-            { key: "agenda" as const, label: "Agenda", icon: CalendarDays },
-            { key: "clientes" as const, label: "Clientes", icon: Users },
-            { key: "resumo" as const, label: "Resumo", icon: BarChart3 },
-            { key: "assinatura" as const, label: "Planos", icon: Crown },
-          ]).map(({ key, label, icon: Icon }) => (
-            <button
-              key={key}
-              onClick={() => key === "assinatura" ? navigate("/assinatura") : setActiveTab(key)}
-              className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-semibold transition-all ${
-                activeTab === key
-                  ? "gradient-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
+      {/* Tabs removed — using BottomNav instead */}
 
       {/* Free plan warning */}
       {freePlan && reachedLimit && (
