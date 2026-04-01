@@ -126,7 +126,7 @@ export default function BookingForm() {
     return covered;
   }, [time, totalDuration, availableSlots]);
 
-  const canSubmit = name.trim() && phone.trim() && date && time && professionalId;
+  const canSubmit = name.trim() && phone.replace(/\D/g, '').length >= 10 && date && time && professionalId;
 
   const handleSubmit = async () => {
     if (!canSubmit || !date || !userId) return;
