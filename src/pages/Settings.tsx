@@ -3,7 +3,8 @@ import { ArrowLeft, Save, Building2, Phone, Clock, Scissors, Plus, X, Sparkles, 
 import { useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { getSettings, saveSettings, type ProfessionalSettings } from "@/lib/settings";
+import { getSettings, saveSettings, type ProfessionalSettings, type WeekSchedule, DEFAULT_WEEK_SCHEDULE } from "@/lib/settings";
+import { Switch } from "@/components/ui/switch";
 import { BRANCHES, type BranchType } from "@/lib/branches";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
