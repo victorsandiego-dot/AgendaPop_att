@@ -80,13 +80,15 @@ export default function Onboarding() {
       return;
     }
 
-    const branchType = selected === "outros" ? "outros" : selected!;
+    const branchType = selected === "outros" ? (customName.trim() || "outros") : selected!;
 
     try {
       await saveSettings(userId, {
         businessName: businessName.trim(),
         whatsappNumber: whatsappNumber.replace(/\D/g, ""),
         username: username.trim() || null,
+        branchType,
+        services: selectedServices,
       });
       toast.success("Configuração salva com sucesso!");
       navigate("/");
