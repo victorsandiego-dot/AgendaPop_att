@@ -175,7 +175,7 @@ export default function BookingForm() {
       userId,
       profissionalId: professionalId,
       nomeCliente: name.trim(),
-      telefone: phone.trim() || undefined,
+      telefone: phone.replace(/\D/g, '') || undefined,
       servico: selectedServices.length > 0 ? selectedServices.join(", ") : undefined,
       inicio,
       duracaoMinutos: totalDuration,
