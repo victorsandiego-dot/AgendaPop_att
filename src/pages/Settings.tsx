@@ -355,6 +355,24 @@ export default function SettingsPage() {
           Salvar Configurações
         </Button>
 
+        {/* Subscription */}
+        <div className="rounded-2xl bg-card p-5 shadow-card space-y-3">
+          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <Crown className="h-4 w-4 text-primary" />
+            Assinatura
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Gerencie seu plano e desbloqueie mais recursos para o seu negócio.
+          </p>
+          <Button
+            onClick={() => navigate("/assinatura")}
+            className="w-full gradient-primary h-12 text-base font-semibold shadow-md"
+          >
+            <Crown className="h-4 w-4 mr-2" />
+            Gerenciar Assinatura
+          </Button>
+        </div>
+
         {/* Delete Account */}
         <div className="rounded-2xl bg-card p-5 shadow-card space-y-4 border border-destructive/20">
           <div className="flex items-center gap-2 text-sm font-semibold text-destructive">
