@@ -59,13 +59,13 @@ export default function BookingForm() {
   const [professionals, setProfessionals] = useState<{ id: string; name: string }[]>([]);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [phone, setPhone] = useState("");
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const [date, setDate] = useState<Date>();
   const [time, setTime] = useState("");
   const [professionalId, setProfessionalId] = useState("");
   const [saving, setSaving] = useState(false);
   const [successModalOpen, setSuccessModalOpen] = useState(false);
+  const [bookedTimes, setBookedTimes] = useState<string[]>([]);
 
   useEffect(() => {
     if (!userId) return;
