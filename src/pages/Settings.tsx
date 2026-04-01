@@ -3,7 +3,8 @@ import { ArrowLeft, Save, Building2, Phone, Clock, Scissors, Plus, X, Sparkles, 
 import { useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { getSettings, saveSettings, type ProfessionalSettings } from "@/lib/settings";
+import { getSettings, saveSettings, type ProfessionalSettings, type WeekSchedule, DEFAULT_WEEK_SCHEDULE } from "@/lib/settings";
+import { Switch } from "@/components/ui/switch";
 import { BRANCHES, type BranchType } from "@/lib/branches";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -65,12 +66,22 @@ export default function SettingsPage() {
   const BranchIcon = branchConfig?.icon || Scissors;
 
   const toggleDay = (day: number) => {
-    setSettingsState((s) => s ? ({
-      ...s,
-      workDays: s.workDays.includes(day)
-        ? s.workDays.filter((d) => d !== day)
-        : [...s.workDays, day].sort(),
-    }) : s);
+    setSettingsState((s) => {
+      if (!s) return s;
+      const ws = { ...s.weekSchedule };
+      ws[String(day)] = { ...ws[String(day)], open: !ws[String(day)]?.open };
+      const workDays = Object.entries(ws).filter(([, v]) => v.open).map(([k]) => Number(k)).sort();
+      return { ...s, weekSchedule: ws, workDays };
+    });
+  };
+
+  const updateDayTime = (day: number, field: 'start' | 'end', value: string) => {
+    setSettingsState((s) => {
+      if (!s) return s;
+      const ws = { ...s.weekSchedule };
+      ws[String(day)] = { ...ws[String(day)], [field]: value };
+      return { ...s, weekSchedule: ws };
+    });
   };
 
   const addService = () => {
@@ -289,49 +300,53 @@ export default function SettingsPage() {
         </div>
 
         {/* Work Hours */}
-        <div className="rounded-2xl bg-card p-5 shadow-card space-y-5">
+        <div className="rounded-2xl bg-card p-5 shadow-card space-y-4">
           <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <Clock className="h-4 w-4 text-primary" />
             Horário de Atendimento
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium text-foreground">Dias de Atendimento</label>
-            <div className="flex gap-1.5">
-              {DAYS.map((day) => (
-                <button
-                  key={day.value}
-                  onClick={() => toggleDay(day.value)}
-                  className={cn(
-                    "flex-1 rounded-lg py-2 text-xs font-semibold transition-all",
-                    settings.workDays.includes(day.value)
-                      ? "gradient-primary text-primary-foreground shadow-sm"
-                      : "bg-secondary text-secondary-foreground hover:bg-accent"
+          <div className="space-y-3">
+            {DAYS.map((day) => {
+              const schedule = settings.weekSchedule?.[String(day.value)] || { open: false, start: '08:00', end: '18:00' };
+              return (
+                <div key={day.value} className={cn(
+                  "flex items-center gap-3 rounded-xl border px-4 py-3 transition-all",
+                  schedule.open ? "border-primary/20 bg-primary/5" : "border-border bg-muted/30"
+                )}>
+                  <Switch
+                    checked={schedule.open}
+                    onCheckedChange={() => toggleDay(day.value)}
+                  />
+                  <span className={cn(
+                    "text-sm font-semibold w-10 shrink-0",
+                    schedule.open ? "text-foreground" : "text-muted-foreground"
+                  )}>
+                    {day.label}
+                  </span>
+                  <div className="flex items-center gap-2 flex-1 min-w-0">
+                    <Input
+                      type="time"
+                      value={schedule.start}
+                      onChange={(e) => updateDayTime(day.value, 'start', e.target.value)}
+                      disabled={!schedule.open}
+                      className={cn("h-9 text-sm", !schedule.open && "opacity-40")}
+                    />
+                    <span className="text-xs text-muted-foreground shrink-0">às</span>
+                    <Input
+                      type="time"
+                      value={schedule.end}
+                      onChange={(e) => updateDayTime(day.value, 'end', e.target.value)}
+                      disabled={!schedule.open}
+                      className={cn("h-9 text-sm", !schedule.open && "opacity-40")}
+                    />
+                  </div>
+                  {!schedule.open && (
+                    <span className="text-[11px] text-muted-foreground font-medium shrink-0">Fechado</span>
                   )}
-                >
-                  {day.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium text-foreground">Início</label>
-              <Input
-                type="time"
-                value={settings.workStartTime}
-                onChange={(e) => setSettingsState((s) => s ? ({ ...s, workStartTime: e.target.value }) : s)}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium text-foreground">Fim</label>
-              <Input
-                type="time"
-                value={settings.workEndTime}
-                onChange={(e) => setSettingsState((s) => s ? ({ ...s, workEndTime: e.target.value }) : s)}
-              />
-            </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
