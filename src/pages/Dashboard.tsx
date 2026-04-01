@@ -163,6 +163,23 @@ export default function Dashboard() {
         </div>
       )}
 
+      {/* Gold upgrade banner for free plan users */}
+      {freePlan && !reachedLimit && (
+        <div className="mx-auto max-w-lg px-4 -mt-2 mb-2">
+          <button
+            onClick={() => navigate("/assinatura")}
+            className="w-full rounded-xl p-3 flex items-center gap-3 transition-all hover:opacity-90"
+            style={{ background: 'linear-gradient(135deg, #BF953F, #FCF6BA, #B38728, #FBF5B7, #AA771C)' }}
+          >
+            <Crown className="h-5 w-5 text-black shrink-0" />
+            <div className="flex-1 text-left">
+              <p className="text-xs font-bold text-black">Desbloqueie o AgendaPop Premium</p>
+              <p className="text-[10px] text-black/70">Agendamentos ilimitados e mais recursos → Ver Planos</p>
+            </div>
+          </button>
+        </div>
+      )}
+
       <main className="mx-auto max-w-lg px-4 space-y-5 pb-24">
         {activeTab === "agenda" && (
           <>
