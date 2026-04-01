@@ -359,6 +359,8 @@ export default function Dashboard() {
           onClose={() => setSummaryModal(null)}
         />
       )}
+      <BottomNav activeTab={activeTab} onTabChange={(tab) => setActiveTab(tab as any)} />
+      <InstallPrompt />
     </div>
   );
 }
