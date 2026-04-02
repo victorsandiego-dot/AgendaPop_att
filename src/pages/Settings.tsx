@@ -98,12 +98,22 @@ export default function SettingsPage() {
     const s = newService.trim();
     if (s && !services.includes(s)) {
       setServices(prev => [...prev, s]);
+      setServiceDurations(prev => ({ ...prev, [s]: 30 }));
       setNewService("");
     }
   };
 
   const removeService = (service: string) => {
     setServices(prev => prev.filter(s => s !== service));
+    setServiceDurations(prev => {
+      const next = { ...prev };
+      delete next[service];
+      return next;
+    });
+  };
+
+  const updateServiceDuration = (service: string, minutes: number) => {
+    setServiceDurations(prev => ({ ...prev, [service]: Math.max(5, Math.min(480, minutes)) }));
   };
 
   const handleSave = async () => {
