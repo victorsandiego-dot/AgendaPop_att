@@ -40,6 +40,7 @@ export default function SettingsPage() {
   const [deleting, setDeleting] = useState(false);
   const [settings, setSettingsState] = useState<ProfessionalSettings | null>(null);
   const [services, setServices] = useState<string[]>([]);
+  const [serviceDurations, setServiceDurations] = useState<Record<string, number>>({});
   const [newService, setNewService] = useState("");
   const [extraLabel, setExtraLabel] = useState("");
   const [extraPlaceholder, setExtraPlaceholder] = useState("");
