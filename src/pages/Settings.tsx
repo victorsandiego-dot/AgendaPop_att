@@ -11,6 +11,20 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+const TIME_OPTIONS: string[] = [];
+for (let h = 0; h < 24; h++) {
+  for (let m = 0; m < 60; m += 30) {
+    TIME_OPTIONS.push(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
+  }
+}
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -363,19 +377,33 @@ export default function SettingsPage() {
                   </div>
                   {schedule.open && (
                     <div className="flex items-center gap-2 mt-2 pl-[52px] sm:pl-[56px]">
-                      <Input
-                        type="time"
+                      <Select
                         value={schedule.start}
-                        onChange={(e) => updateDayTime(day.value, 'start', e.target.value)}
-                        className="h-9 text-sm flex-1 min-w-0"
-                      />
+                        onValueChange={(v) => updateDayTime(day.value, 'start', v)}
+                      >
+                        <SelectTrigger className="h-9 text-sm flex-1 min-w-0 bg-background border-border">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="max-h-48">
+                          {TIME_OPTIONS.map((t) => (
+                            <SelectItem key={t} value={t}>{t}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <span className="text-xs text-muted-foreground shrink-0">às</span>
-                      <Input
-                        type="time"
+                      <Select
                         value={schedule.end}
-                        onChange={(e) => updateDayTime(day.value, 'end', e.target.value)}
-                        className="h-9 text-sm flex-1 min-w-0"
-                      />
+                        onValueChange={(v) => updateDayTime(day.value, 'end', v)}
+                      >
+                        <SelectTrigger className="h-9 text-sm flex-1 min-w-0 bg-background border-border">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="max-h-48">
+                          {TIME_OPTIONS.map((t) => (
+                            <SelectItem key={t} value={t}>{t}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                   )}
                 </div>
