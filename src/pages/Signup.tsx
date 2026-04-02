@@ -37,7 +37,7 @@ export default function Signup() {
     <div className="min-h-screen bg-background flex items-center justify-center px-4">
       <div className="w-full max-w-sm space-y-6">
         <div className="text-center space-y-2">
-          <img src={agendaPopIcon} alt="AgendaPop" className="mx-auto h-16 w-16 rounded-2xl" />
+          <img src={agendaPopIcon} alt="AgendaPop" className="mx-auto h-24 w-24 sm:h-28 sm:w-28 rounded-2xl" />
           <h1 className="text-2xl font-bold text-foreground">AgendaPop</h1>
           <p className="text-sm text-muted-foreground">Crie sua conta gratuita</p>
         </div>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ArrowLeft, Save, Building2, Phone, Clock, Scissors, Plus, X, Sparkles, Trash2, AlertTriangle, Pencil, Crown } from "lucide-react";
+import { ArrowLeft, Save, Building2, Phone, Clock, Scissors, Plus, X, Sparkles, Trash2, AlertTriangle, Pencil, Crown, Timer } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -40,6 +40,7 @@ export default function SettingsPage() {
   const [deleting, setDeleting] = useState(false);
   const [settings, setSettingsState] = useState<ProfessionalSettings | null>(null);
   const [services, setServices] = useState<string[]>([]);
+  const [serviceDurations, setServiceDurations] = useState<Record<string, number>>({});
   const [newService, setNewService] = useState("");
   const [extraLabel, setExtraLabel] = useState("");
   const [extraPlaceholder, setExtraPlaceholder] = useState("");
@@ -51,7 +52,16 @@ export default function SettingsPage() {
     if (userId) {
       getSettings(userId).then((s) => {
         setSettingsState(s);
-        setServices(s.services.length > 0 ? s.services : (BRANCHES.find(b => b.id === s.branchType)?.services || []));
+        const branchDef = BRANCHES.find(b => b.id === s.branchType);
+        const svcList = s.services.length > 0 ? s.services : (branchDef?.services || []);
+        setServices(svcList);
+        // Load durations: saved custom > branch defaults > 30
+        const durations: Record<string, number> = {};
+        const savedDurations = (s.customBranchData as any)?.serviceDurations || {};
+        svcList.forEach(svc => {
+          durations[svc] = savedDurations[svc] ?? branchDef?.serviceDurations?.[svc] ?? 30;
+        });
+        setServiceDurations(durations);
         if (s.branchType === 'outros' && s.customBranchData) {
           setExtraLabel(s.customBranchData.extraFieldLabel || '');
           setExtraPlaceholder(s.customBranchData.extraFieldPlaceholder || '');
@@ -88,25 +98,35 @@ export default function SettingsPage() {
     const s = newService.trim();
     if (s && !services.includes(s)) {
       setServices(prev => [...prev, s]);
+      setServiceDurations(prev => ({ ...prev, [s]: 30 }));
       setNewService("");
     }
   };
 
   const removeService = (service: string) => {
     setServices(prev => prev.filter(s => s !== service));
+    setServiceDurations(prev => {
+      const next = { ...prev };
+      delete next[service];
+      return next;
+    });
+  };
+
+  const updateServiceDuration = (service: string, minutes: number) => {
+    setServiceDurations(prev => ({ ...prev, [service]: Math.max(5, Math.min(480, minutes)) }));
   };
 
   const handleSave = async () => {
     if (!userId || !settings) return;
 
-    const isCustom = settings.branchType === 'outros';
-    const customBranchData = isCustom
-      ? {
-          ...(settings.customBranchData as Record<string, any> || {}),
-          extraFieldLabel: extraLabel,
-          extraFieldPlaceholder: extraPlaceholder,
-        }
-      : settings.customBranchData;
+    const customBranchData = {
+      ...(settings.customBranchData as Record<string, any> || {}),
+      serviceDurations,
+      ...(settings.branchType === 'outros' ? {
+        extraFieldLabel: extraLabel,
+        extraFieldPlaceholder: extraPlaceholder,
+      } : {}),
+    };
 
     try {
       await saveSettings(userId, {
@@ -263,17 +283,29 @@ export default function SettingsPage() {
           </div>
 
           {services.length > 0 && (
-            <div className="flex flex-wrap gap-2">
+            <div className="space-y-2">
               {services.map((s) => (
-                <span
+                <div
                   key={s}
-                  className="flex items-center gap-1 rounded-lg bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary"
+                  className="flex items-center gap-2 rounded-xl bg-primary/10 px-3 py-2.5"
                 >
-                  {s}
-                  <button onClick={() => removeService(s)} className="text-primary/50 hover:text-destructive ml-0.5">
-                    <X className="h-3 w-3" />
+                  <span className="text-sm font-medium text-primary flex-1 min-w-0 truncate">{s}</span>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <Timer className="h-3.5 w-3.5 text-primary/60" />
+                    <Input
+                      type="number"
+                      min={5}
+                      max={480}
+                      value={serviceDurations[s] || 30}
+                      onChange={(e) => updateServiceDuration(s, parseInt(e.target.value) || 30)}
+                      className="h-7 w-16 text-xs text-center px-1"
+                    />
+                    <span className="text-[10px] text-muted-foreground">min</span>
+                  </div>
+                  <button onClick={() => removeService(s)} className="text-primary/50 hover:text-destructive ml-1 shrink-0">
+                    <X className="h-3.5 w-3.5" />
                   </button>
-                </span>
+                </div>
               ))}
             </div>
           )}
@@ -311,38 +343,40 @@ export default function SettingsPage() {
               const schedule = settings.weekSchedule?.[String(day.value)] || { open: false, start: '08:00', end: '18:00' };
               return (
                 <div key={day.value} className={cn(
-                  "flex items-center gap-3 rounded-xl border px-4 py-3 transition-all",
+                  "rounded-xl border px-3 py-3 transition-all sm:px-4",
                   schedule.open ? "border-primary/20 bg-primary/5" : "border-border bg-muted/30"
                 )}>
-                  <Switch
-                    checked={schedule.open}
-                    onCheckedChange={() => toggleDay(day.value)}
-                  />
-                  <span className={cn(
-                    "text-sm font-semibold w-10 shrink-0",
-                    schedule.open ? "text-foreground" : "text-muted-foreground"
-                  )}>
-                    {day.label}
-                  </span>
-                  <div className="flex items-center gap-2 flex-1 min-w-0">
-                    <Input
-                      type="time"
-                      value={schedule.start}
-                      onChange={(e) => updateDayTime(day.value, 'start', e.target.value)}
-                      disabled={!schedule.open}
-                      className={cn("h-9 text-sm", !schedule.open && "opacity-40")}
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <Switch
+                      checked={schedule.open}
+                      onCheckedChange={() => toggleDay(day.value)}
                     />
-                    <span className="text-xs text-muted-foreground shrink-0">às</span>
-                    <Input
-                      type="time"
-                      value={schedule.end}
-                      onChange={(e) => updateDayTime(day.value, 'end', e.target.value)}
-                      disabled={!schedule.open}
-                      className={cn("h-9 text-sm", !schedule.open && "opacity-40")}
-                    />
+                    <span className={cn(
+                      "text-sm font-semibold w-10 shrink-0",
+                      schedule.open ? "text-foreground" : "text-muted-foreground"
+                    )}>
+                      {day.label}
+                    </span>
+                    {!schedule.open && (
+                      <span className="text-[11px] text-muted-foreground font-medium ml-auto">Fechado</span>
+                    )}
                   </div>
-                  {!schedule.open && (
-                    <span className="text-[11px] text-muted-foreground font-medium shrink-0">Fechado</span>
+                  {schedule.open && (
+                    <div className="flex items-center gap-2 mt-2 pl-[52px] sm:pl-[56px]">
+                      <Input
+                        type="time"
+                        value={schedule.start}
+                        onChange={(e) => updateDayTime(day.value, 'start', e.target.value)}
+                        className="h-9 text-sm flex-1 min-w-0"
+                      />
+                      <span className="text-xs text-muted-foreground shrink-0">às</span>
+                      <Input
+                        type="time"
+                        value={schedule.end}
+                        onChange={(e) => updateDayTime(day.value, 'end', e.target.value)}
+                        className="h-9 text-sm flex-1 min-w-0"
+                      />
+                    </div>
                   )}
                 </div>
               );
