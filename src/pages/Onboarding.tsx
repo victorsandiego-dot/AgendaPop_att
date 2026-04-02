@@ -383,7 +383,7 @@ export default function Onboarding() {
     <div className="min-h-screen bg-background flex flex-col">
       <div className="gradient-primary px-6 pt-10 pb-14 text-center">
         {stepIndicator("branch")}
-        <img src={agendaPopIcon} alt="AgendaPop" className="mx-auto h-16 w-16 rounded-2xl mb-4" />
+        <img src={agendaPopIcon} alt="AgendaPop" className="mx-auto h-24 w-24 sm:h-28 sm:w-28 rounded-2xl mb-4" />
         <h1 className="text-2xl font-bold text-primary-foreground mb-2">Bem-vindo ao AgendaPop!</h1>
         <p className="text-primary-foreground/70 text-sm max-w-xs mx-auto">
           Vamos configurar sua conta. Escolha seu ramo de atuação para personalizar a experiência.

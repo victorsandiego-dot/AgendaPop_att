@@ -311,38 +311,40 @@ export default function SettingsPage() {
               const schedule = settings.weekSchedule?.[String(day.value)] || { open: false, start: '08:00', end: '18:00' };
               return (
                 <div key={day.value} className={cn(
-                  "flex items-center gap-3 rounded-xl border px-4 py-3 transition-all",
+                  "rounded-xl border px-3 py-3 transition-all sm:px-4",
                   schedule.open ? "border-primary/20 bg-primary/5" : "border-border bg-muted/30"
                 )}>
-                  <Switch
-                    checked={schedule.open}
-                    onCheckedChange={() => toggleDay(day.value)}
-                  />
-                  <span className={cn(
-                    "text-sm font-semibold w-10 shrink-0",
-                    schedule.open ? "text-foreground" : "text-muted-foreground"
-                  )}>
-                    {day.label}
-                  </span>
-                  <div className="flex items-center gap-2 flex-1 min-w-0">
-                    <Input
-                      type="time"
-                      value={schedule.start}
-                      onChange={(e) => updateDayTime(day.value, 'start', e.target.value)}
-                      disabled={!schedule.open}
-                      className={cn("h-9 text-sm", !schedule.open && "opacity-40")}
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <Switch
+                      checked={schedule.open}
+                      onCheckedChange={() => toggleDay(day.value)}
                     />
-                    <span className="text-xs text-muted-foreground shrink-0">às</span>
-                    <Input
-                      type="time"
-                      value={schedule.end}
-                      onChange={(e) => updateDayTime(day.value, 'end', e.target.value)}
-                      disabled={!schedule.open}
-                      className={cn("h-9 text-sm", !schedule.open && "opacity-40")}
-                    />
+                    <span className={cn(
+                      "text-sm font-semibold w-10 shrink-0",
+                      schedule.open ? "text-foreground" : "text-muted-foreground"
+                    )}>
+                      {day.label}
+                    </span>
+                    {!schedule.open && (
+                      <span className="text-[11px] text-muted-foreground font-medium ml-auto">Fechado</span>
+                    )}
                   </div>
-                  {!schedule.open && (
-                    <span className="text-[11px] text-muted-foreground font-medium shrink-0">Fechado</span>
+                  {schedule.open && (
+                    <div className="flex items-center gap-2 mt-2 pl-[52px] sm:pl-[56px]">
+                      <Input
+                        type="time"
+                        value={schedule.start}
+                        onChange={(e) => updateDayTime(day.value, 'start', e.target.value)}
+                        className="h-9 text-sm flex-1 min-w-0"
+                      />
+                      <span className="text-xs text-muted-foreground shrink-0">às</span>
+                      <Input
+                        type="time"
+                        value={schedule.end}
+                        onChange={(e) => updateDayTime(day.value, 'end', e.target.value)}
+                        className="h-9 text-sm flex-1 min-w-0"
+                      />
+                    </div>
                   )}
                 </div>
               );
