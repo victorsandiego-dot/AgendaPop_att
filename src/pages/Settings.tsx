@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ArrowLeft, Save, Building2, Phone, Clock, Scissors, Plus, X, Sparkles, Trash2, AlertTriangle, Pencil, Crown } from "lucide-react";
+import { ArrowLeft, Save, Building2, Phone, Clock, Scissors, Plus, X, Sparkles, Trash2, AlertTriangle, Pencil, Crown, Timer } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
