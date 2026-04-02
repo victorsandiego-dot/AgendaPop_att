@@ -52,7 +52,16 @@ export default function SettingsPage() {
     if (userId) {
       getSettings(userId).then((s) => {
         setSettingsState(s);
-        setServices(s.services.length > 0 ? s.services : (BRANCHES.find(b => b.id === s.branchType)?.services || []));
+        const branchDef = BRANCHES.find(b => b.id === s.branchType);
+        const svcList = s.services.length > 0 ? s.services : (branchDef?.services || []);
+        setServices(svcList);
+        // Load durations: saved custom > branch defaults > 30
+        const durations: Record<string, number> = {};
+        const savedDurations = (s.customBranchData as any)?.serviceDurations || {};
+        svcList.forEach(svc => {
+          durations[svc] = savedDurations[svc] ?? branchDef?.serviceDurations?.[svc] ?? 30;
+        });
+        setServiceDurations(durations);
         if (s.branchType === 'outros' && s.customBranchData) {
           setExtraLabel(s.customBranchData.extraFieldLabel || '');
           setExtraPlaceholder(s.customBranchData.extraFieldPlaceholder || '');
