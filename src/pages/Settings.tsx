@@ -309,7 +309,6 @@ export default function SettingsPage() {
               ))}
             </div>
           )}
-          )}
 
           {settings.branchType === 'outros' && (
             <div className="space-y-3 pt-2 border-t border-border">
