@@ -283,19 +283,32 @@ export default function SettingsPage() {
           </div>
 
           {services.length > 0 && (
-            <div className="flex flex-wrap gap-2">
+            <div className="space-y-2">
               {services.map((s) => (
-                <span
+                <div
                   key={s}
-                  className="flex items-center gap-1 rounded-lg bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary"
+                  className="flex items-center gap-2 rounded-xl bg-primary/10 px-3 py-2.5"
                 >
-                  {s}
-                  <button onClick={() => removeService(s)} className="text-primary/50 hover:text-destructive ml-0.5">
-                    <X className="h-3 w-3" />
+                  <span className="text-sm font-medium text-primary flex-1 min-w-0 truncate">{s}</span>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <Timer className="h-3.5 w-3.5 text-primary/60" />
+                    <Input
+                      type="number"
+                      min={5}
+                      max={480}
+                      value={serviceDurations[s] || 30}
+                      onChange={(e) => updateServiceDuration(s, parseInt(e.target.value) || 30)}
+                      className="h-7 w-16 text-xs text-center px-1"
+                    />
+                    <span className="text-[10px] text-muted-foreground">min</span>
+                  </div>
+                  <button onClick={() => removeService(s)} className="text-primary/50 hover:text-destructive ml-1 shrink-0">
+                    <X className="h-3.5 w-3.5" />
                   </button>
-                </span>
+                </div>
               ))}
             </div>
+          )}
           )}
 
           {settings.branchType === 'outros' && (
