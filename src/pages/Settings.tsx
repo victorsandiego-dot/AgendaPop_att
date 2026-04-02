@@ -119,14 +119,14 @@ export default function SettingsPage() {
   const handleSave = async () => {
     if (!userId || !settings) return;
 
-    const isCustom = settings.branchType === 'outros';
-    const customBranchData = isCustom
-      ? {
-          ...(settings.customBranchData as Record<string, any> || {}),
-          extraFieldLabel: extraLabel,
-          extraFieldPlaceholder: extraPlaceholder,
-        }
-      : settings.customBranchData;
+    const customBranchData = {
+      ...(settings.customBranchData as Record<string, any> || {}),
+      serviceDurations,
+      ...(settings.branchType === 'outros' ? {
+        extraFieldLabel: extraLabel,
+        extraFieldPlaceholder: extraPlaceholder,
+      } : {}),
+    };
 
     try {
       await saveSettings(userId, {
