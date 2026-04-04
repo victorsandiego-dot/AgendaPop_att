@@ -108,7 +108,23 @@ export default function SettingsPage() {
     });
   };
 
-  const addService = () => {
+  const applyMondayToAll = () => {
+    setSettingsState((s) => {
+      if (!s) return s;
+      const ws = { ...s.weekSchedule };
+      const monday = ws['1'] || { open: false, start: '08:00', end: '18:00' };
+      if (!monday.open) return s;
+      Object.keys(ws).forEach((key) => {
+        if (key !== '1' && ws[key]?.open) {
+          ws[key] = { ...ws[key], start: monday.start, end: monday.end };
+        }
+      });
+      return { ...s, weekSchedule: ws };
+    });
+    toast({ title: "Horários aplicados a todos os dias ativos!" });
+  };
+
+
     const s = newService.trim();
     if (s && !services.includes(s)) {
       setServices(prev => [...prev, s]);
