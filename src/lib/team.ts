@@ -39,23 +39,67 @@ export async function getOwnerProfile(userId: string): Promise<{ role: string; m
   return data;
 }
 
-export async function createTeamMember(email: string, password: string): Promise<{ success: boolean; member?: any; error?: string }> {
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session) return { success: false, error: 'Não autenticado' };
+export async function createTeamMember(
+  email: string,
+  password: string,
+  ownerId: string
+): Promise<{ success: boolean; member?: any; error?: string }> {
+  // Save current session before signUp (which may auto-login the new user)
+  const { data: { session: ownerSession } } = await supabase.auth.getSession();
+  if (!ownerSession) return { success: false, error: 'Não autenticado' };
 
-  const { data, error } = await supabase.functions.invoke('create-team-member', {
-    body: { email, password },
+  // Check slots
+  const { count } = await supabase
+    .from('profiles')
+    .select('id', { count: 'exact', head: true })
+    .eq('owner_id', ownerId);
+
+  const profile = await getOwnerProfile(ownerId);
+  if (profile && (count ?? 0) >= profile.max_slots) {
+    return { success: false, error: 'Limite de slots atingido. Faça upgrade do seu plano.' };
+  }
+
+  // Create auth user via signUp with metadata
+  const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: { role: 'member', owner_id: ownerId },
+    },
   });
 
-  if (error) {
-    return { success: false, error: error.message || 'Erro ao criar membro' };
+  // Immediately restore the owner's session so the owner stays logged in
+  await supabase.auth.setSession({
+    access_token: ownerSession.access_token,
+    refresh_token: ownerSession.refresh_token,
+  });
+
+  if (signUpError) {
+    const msg = signUpError.message.includes('already been registered')
+      ? 'Este e-mail já está cadastrado.'
+      : signUpError.message;
+    return { success: false, error: msg };
   }
 
-  if (data?.error) {
-    return { success: false, error: data.error };
+  const newUserId = signUpData.user?.id;
+  if (!newUserId) {
+    return { success: false, error: 'Erro ao criar conta do profissional.' };
   }
 
-  return { success: true, member: data.member };
+  // Upsert profile with owner_id and role
+  const { error: profileError } = await supabase
+    .from('profiles')
+    .upsert(
+      { user_id: newUserId, owner_id: ownerId, role: 'member' },
+      { onConflict: 'user_id' }
+    );
+
+  if (profileError) {
+    console.error('Erro ao salvar perfil do membro:', profileError);
+    return { success: false, error: 'Conta criada, mas houve erro ao vincular à equipe.' };
+  }
+
+  return { success: true, member: { id: newUserId, email, role: 'member' } };
 }
 
 export async function removeTeamMember(memberUserId: string): Promise<void> {

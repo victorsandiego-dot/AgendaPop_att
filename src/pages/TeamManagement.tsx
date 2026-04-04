@@ -65,7 +65,7 @@ export default function TeamManagement() {
 
     setAdding(true);
     try {
-      const result = await createTeamMember(email.trim(), password);
+      const result = await createTeamMember(email.trim(), password, user.id);
       if (result.success) {
         // Refresh list
         const updated = await getTeamMembers(user.id);
