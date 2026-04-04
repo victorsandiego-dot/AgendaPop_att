@@ -15,6 +15,7 @@ import PublicBooking from "./pages/PublicBooking";
 import AgendamentosView from "./pages/AgendamentosView";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
+import TeamManagement from "./pages/TeamManagement";
 import NotFound from "./pages/NotFound";
 import { useEffect, useState } from "react";
 import { getSettings } from "@/lib/settings";
