@@ -194,7 +194,7 @@ export default function Dashboard() {
       )}
 
       {/* Gold upgrade banner for free plan users */}
-      {freePlan && !reachedLimit && (
+      {!isPremiumPlan && freePlan && !reachedLimit && (
         <div className="mx-auto max-w-lg px-4 -mt-2 mb-2">
           <button
             onClick={() => navigate("/assinatura")}
