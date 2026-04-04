@@ -146,22 +146,22 @@ export default function TeamManagement() {
 
         {/* Upgrade banner */}
         {!canAdd && (
-          <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4 flex items-start gap-3">
+          <div className="rounded-2xl border border-primary bg-gradient-to-r from-primary/10 to-primary/5 p-5 flex items-start gap-3">
             <AlertTriangle className="h-5 w-5 text-primary shrink-0 mt-0.5" />
             <div className="space-y-2">
-              <p className="text-sm font-semibold text-foreground">
-                Limite de profissionais atingido
+              <p className="text-sm font-bold text-primary">
+                Limite de profissionais atingido para o seu plano atual
               </p>
               <p className="text-xs text-muted-foreground">
-                Seu plano permite {maxSlots} profissional(is). Faça upgrade para adicionar mais.
+                Seu plano permite no máximo {maxSlots} profissional(is). Faça upgrade para adicionar mais membros à sua equipe.
               </p>
               <Button
                 size="sm"
                 onClick={() => navigate("/assinatura")}
-                className="gradient-primary text-sm"
+                className="bg-primary text-primary-foreground hover:bg-primary/90 font-semibold"
               >
-                <Crown className="h-3.5 w-3.5 mr-1" />
-                Fazer Upgrade
+                <Crown className="h-3.5 w-3.5 mr-1.5" />
+                Fazer Upgrade de Plano
               </Button>
             </div>
           </div>
