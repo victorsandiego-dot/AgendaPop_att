@@ -2,19 +2,20 @@ import { supabase } from '@/lib/supabase';
 
 export interface TeamMember {
   id: string;
-  owner_id: string;
-  name: string;
+  user_id: string;
+  owner_id: string | null;
   role: string;
-  email: string | null;
-  phone: string | null;
+  business_name: string;
   created_at: string;
+  email?: string;
 }
 
-export async function getTeamMembers(userId: string): Promise<TeamMember[]> {
+export async function getTeamMembers(ownerId: string): Promise<TeamMember[]> {
   const { data, error } = await supabase
-    .from('team_members')
-    .select('*')
-    .eq('owner_id', userId)
+    .from('profiles')
+    .select('id, user_id, owner_id, role, business_name, created_at')
+    .eq('owner_id', ownerId)
+    .eq('role', 'member')
     .order('created_at', { ascending: true });
 
   if (error) {
@@ -24,45 +25,46 @@ export async function getTeamMembers(userId: string): Promise<TeamMember[]> {
   return data || [];
 }
 
-export async function getMaxSlots(userId: string): Promise<number> {
+export async function getOwnerProfile(userId: string): Promise<{ role: string; max_slots: number } | null> {
   const { data, error } = await supabase
     .from('profiles')
-    .select('max_slots')
+    .select('role, max_slots')
     .eq('user_id', userId)
-    .maybeSingle();
-
-  if (error || !data) return 1;
-  return data.max_slots ?? 1;
-}
-
-export async function addTeamMember(
-  userId: string,
-  member: { name: string; role?: string; email?: string; phone?: string }
-): Promise<TeamMember | null> {
-  const { data, error } = await supabase
-    .from('team_members')
-    .insert({
-      owner_id: userId,
-      name: member.name,
-      role: member.role || 'membro',
-      email: member.email || null,
-      phone: member.phone || null,
-    })
-    .select()
     .single();
 
   if (error) {
-    console.error('Erro ao adicionar membro:', error);
-    throw error;
+    console.error('Erro ao buscar perfil:', error);
+    return null;
   }
   return data;
 }
 
-export async function removeTeamMember(memberId: string): Promise<void> {
+export async function createTeamMember(email: string, password: string): Promise<{ success: boolean; member?: any; error?: string }> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return { success: false, error: 'Não autenticado' };
+
+  const { data, error } = await supabase.functions.invoke('create-team-member', {
+    body: { email, password },
+  });
+
+  if (error) {
+    return { success: false, error: error.message || 'Erro ao criar membro' };
+  }
+
+  if (data?.error) {
+    return { success: false, error: data.error };
+  }
+
+  return { success: true, member: data.member };
+}
+
+export async function removeTeamMember(memberUserId: string): Promise<void> {
+  // Delete the profile (auth user remains but without team association)
   const { error } = await supabase
-    .from('team_members')
+    .from('profiles')
     .delete()
-    .eq('id', memberId);
+    .eq('user_id', memberUserId)
+    .eq('role', 'member');
 
   if (error) {
     console.error('Erro ao remover membro:', error);
