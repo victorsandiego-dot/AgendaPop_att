@@ -2,8 +2,8 @@ import { useState, useEffect } from "react";
 import { ArrowLeft, Check, Crown, Gem, Award, Shield, Star, CreditCard } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { PLANS, getPlanConfig, type PlanType } from "@/lib/plans";
-import { getSettings } from "@/lib/settings";
+import { PLANS, type PlanType } from "@/lib/plans";
+
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -27,12 +27,16 @@ export default function Subscription() {
 
   useEffect(() => {
     if (userId) {
-      getSettings(userId).then((s) => {
-        const plan = s.plan || 'gratuito';
-        // Map old plan names
-        const mapped = plan === 'bronze' || plan === 'basic' ? 'gratuito' : plan;
-        setCurrentPlan(mapped as PlanType);
-      });
+      supabase
+        .from('profiles')
+        .select('plan')
+        .eq('user_id', userId)
+        .single()
+        .then(({ data }) => {
+          const plan = data?.plan || 'gratuito';
+          const mapped = plan === 'bronze' || plan === 'basic' ? 'gratuito' : plan;
+          setCurrentPlan(mapped as PlanType);
+        });
     }
   }, [userId]);
 
