@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { ArrowLeft, Check, Crown, Gem, Award, Shield, Star, CreditCard } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { PLANS, getPlanConfig, type PlanType } from "@/lib/plans";
+import { PLANS, type PlanType } from "@/lib/plans";
 import { getSettings } from "@/lib/settings";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
