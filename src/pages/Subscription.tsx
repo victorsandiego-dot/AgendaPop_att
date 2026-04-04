@@ -151,7 +151,11 @@ export default function Subscription() {
 
     const link = PLAN_LINKS[plan as Exclude<PlanType, "gratuito">];
     if (link) {
-      window.open(link, '_blank', 'noopener,noreferrer');
+      // After payment, Mercado Pago redirects back with payment info
+      const successUrl = `${window.location.origin}/pagamento-sucesso?plan=${plan}`;
+      const separator = link.includes('?') ? '&' : '?';
+      const fullLink = `${link}${separator}back_url=${encodeURIComponent(successUrl)}`;
+      window.open(fullLink, '_blank', 'noopener,noreferrer');
     }
   };
 
