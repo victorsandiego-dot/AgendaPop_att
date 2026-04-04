@@ -16,6 +16,7 @@ import AgendamentosView from "./pages/AgendamentosView";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import TeamManagement from "./pages/TeamManagement";
+import PaymentSuccess from "./pages/PaymentSuccess";
 import NotFound from "./pages/NotFound";
 import { useEffect, useState } from "react";
 import { getSettings } from "@/lib/settings";
@@ -94,6 +95,7 @@ const App = () => (
             <Route path="/configuracoes" element={<RequireOnboarded><Settings /></RequireOnboarded>} />
             <Route path="/assinatura" element={<RequireOnboarded><Subscription /></RequireOnboarded>} />
             <Route path="/equipe" element={<RequireOnboarded><TeamManagement /></RequireOnboarded>} />
+            <Route path="/pagamento-sucesso" element={<RequireAuth><PaymentSuccess /></RequireAuth>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
