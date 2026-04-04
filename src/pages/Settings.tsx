@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ArrowLeft, Save, Building2, Phone, Clock, Scissors, Plus, X, Sparkles, Trash2, AlertTriangle, Pencil, Crown, Timer, Copy } from "lucide-react";
+import { ArrowLeft, Save, Building2, Phone, Clock, Scissors, Plus, X, Sparkles, Trash2, AlertTriangle, Pencil, Crown, Timer, Copy, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -61,6 +61,20 @@ export default function SettingsPage() {
   const [editingBusiness, setEditingBusiness] = useState(false);
   const [backupBusiness, setBackupBusiness] = useState<{ businessName: string; whatsappNumber: string } | null>(null);
   const [savingBusiness, setSavingBusiness] = useState(false);
+  const [planName, setPlanName] = useState<string | null>(null);
+
+  // Fetch plan_name from profiles
+  useEffect(() => {
+    if (!userId) return;
+    supabase.from('profiles').select('plan_name').eq('user_id', userId).single()
+      .then(({ data }) => {
+        if (data?.plan_name) setPlanName(data.plan_name.toLowerCase().trim());
+        else setPlanName('gratuito');
+      });
+  }, [userId]);
+
+  const showTeamSection = planName && !['gratuito', 'prata'].includes(planName);
+  const isGoldOrAbove = planName && ['ouro', 'diamante', 'platina'].includes(planName || '');
 
   useEffect(() => {
     if (userId) {
@@ -212,14 +226,29 @@ export default function SettingsPage() {
 
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground">Nome do Negócio</label>
-            <Input
-              placeholder="Ex: Barbearia do João"
-              value={settings.businessName}
-              onChange={(e) => setSettingsState((s) => s ? ({ ...s, businessName: e.target.value }) : s)}
-              maxLength={100}
-              readOnly={!editingBusiness}
-              className={cn(!editingBusiness && "opacity-60 cursor-default")}
-            />
+            <div className="flex items-center gap-2">
+              <Input
+                placeholder="Ex: Barbearia do João"
+                value={settings.businessName}
+                onChange={(e) => setSettingsState((s) => s ? ({ ...s, businessName: e.target.value }) : s)}
+                maxLength={100}
+                readOnly={!editingBusiness}
+                className={cn("flex-1", !editingBusiness && "opacity-60 cursor-default")}
+              />
+              {isGoldOrAbove && planName && (
+                <span
+                  className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase shrink-0"
+                  style={{
+                    borderColor: '#BF953F',
+                    background: 'linear-gradient(135deg, #BF953F, #FCF6BA, #B38728)',
+                    color: '#000',
+                  }}
+                >
+                  <Crown className="h-3 w-3" />
+                  {planName.charAt(0).toUpperCase() + planName.slice(1)}
+                </span>
+              )}
+            </div>
           </div>
 
           <div className="space-y-1.5">
@@ -441,6 +470,27 @@ export default function SettingsPage() {
           <Save className="h-4 w-4 mr-2" />
           Salvar Configurações
         </Button>
+
+        {/* Team Management */}
+        {showTeamSection && (
+          <div className="rounded-2xl bg-card p-5 shadow-card space-y-3">
+            <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <Users className="h-4 w-4 text-primary" />
+              Gerenciar Equipe
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Cadastre e gerencie os profissionais da sua equipe.
+            </p>
+            <Button
+              onClick={() => navigate("/equipe")}
+              className="w-full h-12 text-base font-semibold shadow-md"
+              style={{ background: 'linear-gradient(135deg, #BF953F, #FCF6BA, #B38728)' }}
+            >
+              <Users className="h-4 w-4 mr-2 text-black" />
+              <span className="text-black">Configurar Profissionais</span>
+            </Button>
+          </div>
+        )}
 
         {/* Subscription */}
         <div className="rounded-2xl bg-card p-5 shadow-card space-y-3">

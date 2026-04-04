@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { format, addWeeks, subWeeks } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { ChevronLeft, ChevronRight, Plus, Users, TrendingUp, BarChart3, Settings, Lock, Crown, CalendarDays, LogOut, MessageCircle } from "lucide-react";
+import { supabase } from "@/lib/supabase";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { getAppointments, getUniqueClients, getRevenueSummary, deleteAppointment, type Appointment } from "@/lib/appointments";
 import { getBranchConfig } from "@/lib/branches";
@@ -34,8 +35,22 @@ export default function Dashboard() {
   const [selectedClient, setSelectedClient] = useState<{ name: string; phone: string; count: number } | null>(null);
   const [summaryModal, setSummaryModal] = useState<{ title: string; appointments?: Appointment[]; clients?: { name: string; phone: string; count: number }[] } | null>(null);
   const [reachedLimit, setReachedLimit] = useState(false);
+  const [planName, setPlanName] = useState<string | null>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
+
+  // Fetch plan_name from profiles
+  useEffect(() => {
+    if (!userId) return;
+    supabase.from('profiles').select('plan_name').eq('user_id', userId).single()
+      .then(({ data }) => {
+        if (data?.plan_name) setPlanName(data.plan_name.toLowerCase().trim());
+        else setPlanName('gratuito');
+      });
+  }, [userId]);
+
+  const isPremiumPlan = planName && !['gratuito', 'bronze', 'basic'].includes(planName);
+  const isGoldOrAbove = planName && ['ouro', 'diamante', 'platina'].includes(planName || '');
 
   const branchConfig = settings ? getBranchConfig(settings.branchType, settings.customBranchData) : null;
   const BranchIcon = branchConfig?.icon;
@@ -120,7 +135,22 @@ export default function Dashboard() {
                 <p className="text-primary-foreground/70 text-sm font-medium flex items-center gap-1.5">
                   {settings?.whatsappNumber ? `WhatsApp: ${settings.whatsappNumber}` : (branchConfig?.label || "Painel do Profissional")}
                 </p>
-                <h1 className="text-xl font-bold text-primary-foreground">{settings?.businessName || "AgendaPop"}</h1>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-xl font-bold text-primary-foreground">{settings?.businessName || "AgendaPop"}</h1>
+                  {isGoldOrAbove && planName && (
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase"
+                      style={{
+                        borderColor: '#BF953F',
+                        background: 'linear-gradient(135deg, #BF953F, #FCF6BA, #B38728)',
+                        color: '#000',
+                      }}
+                    >
+                      <Crown className="h-3 w-3" />
+                      Plano {planName.charAt(0).toUpperCase() + planName.slice(1)}
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -164,7 +194,7 @@ export default function Dashboard() {
       )}
 
       {/* Gold upgrade banner for free plan users */}
-      {freePlan && !reachedLimit && (
+      {!isPremiumPlan && freePlan && !reachedLimit && (
         <div className="mx-auto max-w-lg px-4 -mt-2 mb-2">
           <button
             onClick={() => navigate("/assinatura")}
