@@ -20,7 +20,7 @@ serve(async (req) => {
       );
     }
 
-    const mpAccessToken = Deno.env.get('MERCADOPAGO_ACCESS_TOKEN');
+    const mpAccessToken = Deno.env.get('MERCADOPAGO_ACCESS_TOKEN') || Deno.env.get('MP_ACCESS_TOKEN');
     if (!mpAccessToken) {
       return new Response(
         JSON.stringify({ error: 'Mercado Pago not configured' }),
@@ -29,8 +29,8 @@ serve(async (req) => {
     }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
+    const appOrigin = 'https://agendapop.vercel.app';
 
-    // Create Mercado Pago checkout preference
     const preference = {
       items: [
         {
@@ -47,10 +47,11 @@ serve(async (req) => {
         user_id,
         plan: plan_id,
       },
+      external_reference: user_id,
       back_urls: {
-        success: `${req.headers.get('origin') || 'https://agendapop.lovable.app'}/assinatura?status=success`,
-        failure: `${req.headers.get('origin') || 'https://agendapop.lovable.app'}/assinatura?status=failure`,
-        pending: `${req.headers.get('origin') || 'https://agendapop.lovable.app'}/assinatura?status=pending`,
+        success: `${appOrigin}/sucesso`,
+        failure: appOrigin,
+        pending: appOrigin,
       },
       auto_return: 'approved',
       notification_url: `${supabaseUrl}/functions/v1/mercadopago-webhook`,
