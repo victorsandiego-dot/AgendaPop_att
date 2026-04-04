@@ -6,11 +6,11 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 };
 
-const PLAN_MAP: Record<string, string> = {
-  'aae002d50bd540a3b421b2503ff3d183': 'prata',
-  '14c4d182399b45deb31476cefa35e335': 'ouro',
-  'cf30a47802b54422b812a59807c51c05': 'diamante',
-  'ba164f133d3241d3b68ace5a044dbd1c': 'platina',
+const PLAN_CONFIG: Record<string, { plan_name: string; max_slots: number }> = {
+  ouro:     { plan_name: 'Ouro',     max_slots: 3 },
+  diamante: { plan_name: 'Diamante', max_slots: 8 },
+  platina:  { plan_name: 'Platina',  max_slots: 999 },
+  prata:    { plan_name: 'Prata',    max_slots: 1 },
 };
 
 serve(async (req) => {
@@ -39,136 +39,106 @@ serve(async (req) => {
     const action = body.action || '';
     const type = body.type || '';
 
-    // ── Handle subscription_preapproval (recurring subscriptions) ──
-    if (
-      type === 'subscription_preapproval' ||
-      action.startsWith('subscription_preapproval.')
-    ) {
-      const preapprovalId = body.data?.id;
-      if (!preapprovalId) {
-        console.log('No preapproval id, ignoring');
-        return new Response(JSON.stringify({ ok: true }), {
-          status: 200,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
-      }
-
-      // Fetch subscription details from MP API
-      const mpRes = await fetch(
-        `https://api.mercadopago.com/preapproval/${preapprovalId}`,
-        { headers: { Authorization: `Bearer ${mpToken}` } }
-      );
-      const sub = await mpRes.json();
-      console.log('MP subscription data:', JSON.stringify(sub));
-
-      const status = (sub.status || '').toLowerCase();
-      const isActive = status === 'authorized' || status === 'active';
-      const payerEmail = sub.payer_email || sub.payer?.email || '';
-      const planId = sub.preapproval_plan_id || '';
-      const plan = PLAN_MAP[planId] || null;
-
-      if (!payerEmail) {
-        console.error('No payer email in subscription', preapprovalId);
-        return new Response(JSON.stringify({ ok: true }), {
-          status: 200,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
-      }
-
-      // Find user by email
-      const { data: authUsers } = await supabase.auth.admin.listUsers();
-      const matchedUser = authUsers?.users?.find(
-        (u: any) => u.email?.toLowerCase() === payerEmail.toLowerCase()
-      );
-
-      if (!matchedUser) {
-        console.error('User not found for email:', payerEmail);
-        return new Response(JSON.stringify({ ok: true }), {
-          status: 200,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
-      }
-
-      const userId = matchedUser.id;
-
-      if (isActive && plan) {
-        // Update profile plan
-        await supabase
-          .from('profiles')
-          .update({
-            plano: plan,
-            mp_subscription_id: String(preapprovalId),
-            status_assinatura: 'ativo',
-          })
-          .eq('user_id', userId);
-
-        console.log(`User ${userId} upgraded to ${plan}`);
-      } else if (status === 'cancelled' || status === 'paused') {
-        // Downgrade to free
-        await supabase
-          .from('profiles')
-          .update({
-            plano: 'gratuito',
-            status_assinatura: status,
-          })
-          .eq('user_id', userId);
-
-        console.log(`User ${userId} downgraded - subscription ${status}`);
-      }
-
-      // Record in payments table
-      await supabase.from('payments').insert({
-        user_id: userId,
-        plan: plan || 'unknown',
-        status: status,
-        provider: 'mercadopago',
-        external_id: String(preapprovalId),
-        amount: sub.auto_recurring?.transaction_amount || 0,
-      }).then(({ error }) => {
-        if (error) console.error('Error recording payment:', error);
-      });
-
+    // Only handle payment events
+    if (type !== 'payment' && action !== 'payment.updated' && action !== 'payment.created') {
+      console.log('Ignoring non-payment event:', type, action);
       return new Response(JSON.stringify({ ok: true }), {
         status: 200,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
 
-    // ── Handle regular payments (one-time) ──
-    if (type === 'payment' || action === 'payment.updated' || action === 'payment.created') {
-      const paymentId = body.data?.id;
-      if (!paymentId) {
-        return new Response(JSON.stringify({ ok: true }), {
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    const paymentId = body.data?.id;
+    if (!paymentId) {
+      console.log('No payment id, ignoring');
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Fetch real payment status from Mercado Pago API
+    const mpResponse = await fetch(
+      `https://api.mercadopago.com/v1/payments/${paymentId}`,
+      { headers: { Authorization: `Bearer ${mpToken}` } }
+    );
+    const payment = await mpResponse.json();
+    console.log('MP payment data:', JSON.stringify({
+      id: payment.id,
+      status: payment.status,
+      metadata: payment.metadata,
+      external_reference: payment.external_reference,
+    }));
+
+    if (payment.status !== 'approved') {
+      console.log('Payment not approved, status:', payment.status);
+      // Log non-approved payment
+      const userId = payment.metadata?.user_id || payment.external_reference;
+      if (userId) {
+        await supabase.from('payments').insert({
+          user_id: userId,
+          plan: payment.metadata?.plan || 'unknown',
+          status: payment.status || 'unknown',
+          mp_payment_id: String(paymentId),
         });
       }
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
-      const mpResponse = await fetch(
-        `https://api.mercadopago.com/v1/payments/${paymentId}`,
-        { headers: { Authorization: `Bearer ${mpToken}` } }
-      );
-      const payment = await mpResponse.json();
+    // Payment approved — extract user and plan from metadata
+    const userId = payment.metadata?.user_id || payment.external_reference;
+    const planKey = (payment.metadata?.plan || '').toLowerCase().trim();
 
-      if (payment.status === 'approved') {
-        const userId = payment.metadata?.user_id;
-        const plan = payment.metadata?.plan;
+    if (!userId) {
+      console.error('No user_id in metadata or external_reference');
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
-        if (userId && plan) {
-          await supabase
-            .from('profiles')
-            .update({ plano: plan })
-            .eq('user_id', userId);
+    const config = PLAN_CONFIG[planKey];
+    if (!config) {
+      console.error('Unknown plan:', planKey);
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
-          await supabase.from('payments').insert({
-            user_id: userId,
-            plan,
-            status: 'approved',
-            provider: 'mercadopago',
-            external_id: String(paymentId),
-            amount: payment.transaction_amount,
-          });
-        }
-      }
+    // Calculate expiration: 30 days from now
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + 30);
+
+    // Update user profile
+    const { error: updateError } = await supabase
+      .from('profiles')
+      .update({
+        plan_name: config.plan_name,
+        max_slots: config.max_slots,
+        subscription_expires_at: expiresAt.toISOString(),
+      })
+      .eq('user_id', userId);
+
+    if (updateError) {
+      console.error('Error updating profile:', updateError);
+    } else {
+      console.log(`User ${userId} upgraded to ${config.plan_name} (max_slots: ${config.max_slots}, expires: ${expiresAt.toISOString()})`);
+    }
+
+    // Log approved payment
+    const { error: paymentError } = await supabase.from('payments').insert({
+      user_id: userId,
+      plan: config.plan_name,
+      status: 'approved',
+      mp_payment_id: String(paymentId),
+    });
+
+    if (paymentError) {
+      console.error('Error logging payment:', paymentError);
     }
 
     return new Response(JSON.stringify({ ok: true }), {

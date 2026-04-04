@@ -151,8 +151,8 @@ export default function Subscription() {
 
     const link = PLAN_LINKS[plan as Exclude<PlanType, "gratuito">];
     if (link) {
-      // After payment, Mercado Pago redirects back with payment info
-      const successUrl = `${window.location.origin}/pagamento-sucesso?plan=${plan}`;
+      // Webhook handles plan activation — back_url just shows processing page
+      const successUrl = `https://agendapop.vercel.app/sucesso`;
       const separator = link.includes('?') ? '&' : '?';
       const fullLink = `${link}${separator}back_url=${encodeURIComponent(successUrl)}`;
       window.open(fullLink, '_blank', 'noopener,noreferrer');
