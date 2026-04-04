@@ -55,7 +55,7 @@ export default function Subscription() {
     if (!userId) return;
 
     if (plan === 'gratuito') {
-      await supabase.from('profiles').update({ plan: 'gratuito' }).eq('user_id', userId);
+      await supabase.from('profiles').update({ plan_name: 'gratuito' }).eq('user_id', userId);
       setCurrentPlan('gratuito');
       toast({ title: "Plano alterado", description: "Você voltou para o plano gratuito." });
       navigate('/');
