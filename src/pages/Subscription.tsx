@@ -29,13 +29,13 @@ export default function Subscription() {
     if (!userId) return;
     supabase
       .from('profiles')
-      .select('plan')
+      .select('plan_name')
       .eq('user_id', userId)
       .single()
       .then(({ data, error }) => {
-        console.log('Profile plan data:', data, error);
-        if (data?.plan) {
-          const raw = data.plan.toLowerCase().trim();
+        console.log('Profile plan_name data:', data, error);
+        if (data?.plan_name) {
+          const raw = data.plan_name.toLowerCase().trim();
           const mapped = (raw === 'bronze' || raw === 'basic') ? 'gratuito' : raw;
           setCurrentPlan(mapped as PlanType);
         } else {
