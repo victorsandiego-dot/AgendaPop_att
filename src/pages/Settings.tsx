@@ -61,6 +61,20 @@ export default function SettingsPage() {
   const [editingBusiness, setEditingBusiness] = useState(false);
   const [backupBusiness, setBackupBusiness] = useState<{ businessName: string; whatsappNumber: string } | null>(null);
   const [savingBusiness, setSavingBusiness] = useState(false);
+  const [planName, setPlanName] = useState<string | null>(null);
+
+  // Fetch plan_name from profiles
+  useEffect(() => {
+    if (!userId) return;
+    supabase.from('profiles').select('plan_name').eq('user_id', userId).single()
+      .then(({ data }) => {
+        if (data?.plan_name) setPlanName(data.plan_name.toLowerCase().trim());
+        else setPlanName('gratuito');
+      });
+  }, [userId]);
+
+  const showTeamSection = planName && !['gratuito', 'prata'].includes(planName);
+  const isGoldOrAbove = planName && ['ouro', 'diamante', 'platina'].includes(planName || '');
 
   useEffect(() => {
     if (userId) {
