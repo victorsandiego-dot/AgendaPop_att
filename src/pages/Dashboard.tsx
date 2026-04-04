@@ -3,6 +3,7 @@ import { format, addWeeks, subWeeks } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { ChevronLeft, ChevronRight, Plus, Users, TrendingUp, BarChart3, Settings, Lock, Crown, CalendarDays, LogOut, MessageCircle } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { SubscriptionBanner } from "@/components/SubscriptionBanner";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { getAppointments, getUniqueClients, getRevenueSummary, deleteAppointment, type Appointment } from "@/lib/appointments";
 import { getBranchConfig } from "@/lib/branches";
