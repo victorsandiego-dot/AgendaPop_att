@@ -471,6 +471,27 @@ export default function SettingsPage() {
           Salvar Configurações
         </Button>
 
+        {/* Team Management */}
+        {showTeamSection && (
+          <div className="rounded-2xl bg-card p-5 shadow-card space-y-3">
+            <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <Users className="h-4 w-4 text-primary" />
+              Gerenciar Equipe
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Cadastre e gerencie os profissionais da sua equipe.
+            </p>
+            <Button
+              onClick={() => navigate("/equipe")}
+              className="w-full h-12 text-base font-semibold shadow-md"
+              style={{ background: 'linear-gradient(135deg, #BF953F, #FCF6BA, #B38728)' }}
+            >
+              <Users className="h-4 w-4 mr-2 text-black" />
+              <span className="text-black">Configurar Profissionais</span>
+            </Button>
+          </div>
+        )}
+
         {/* Subscription */}
         <div className="rounded-2xl bg-card p-5 shadow-card space-y-3">
           <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
