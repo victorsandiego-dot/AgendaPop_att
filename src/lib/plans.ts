@@ -185,7 +185,7 @@ export async function hasReachedLimit(userId: string, plan: string): Promise<boo
 export async function updatePlan(userId: string, plan: PlanType) {
   const { error } = await supabase
     .from('profiles')
-    .update({ plan })
+    .update({ plan_name: plan })
     .eq('user_id', userId);
 
   if (error) console.error('Erro ao atualizar plano:', error);
