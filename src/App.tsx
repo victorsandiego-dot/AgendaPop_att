@@ -95,6 +95,7 @@ const App = () => (
             <Route path="/configuracoes" element={<RequireOnboarded><Settings /></RequireOnboarded>} />
             <Route path="/assinatura" element={<RequireOnboarded><Subscription /></RequireOnboarded>} />
             <Route path="/equipe" element={<RequireOnboarded><TeamManagement /></RequireOnboarded>} />
+            <Route path="/pagamento-sucesso" element={<RequireAuth><PaymentSuccess /></RequireAuth>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
