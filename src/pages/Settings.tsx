@@ -426,6 +426,15 @@ export default function SettingsPage() {
               );
             })}
           </div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={applyMondayToAll}
+            className="w-full mt-2 border-primary/30 text-primary hover:bg-primary/10 text-sm"
+          >
+            <Copy className="h-4 w-4 mr-2" />
+            Aplicar a todos os dias selecionados
+          </Button>
         </div>
 
         <Button onClick={handleSave} className="w-full gradient-primary h-12 text-base font-semibold shadow-md">
