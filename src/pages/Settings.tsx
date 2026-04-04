@@ -10,6 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
+import { SubscriptionBanner } from "@/components/SubscriptionBanner";
 import {
   Select,
   SelectContent,
@@ -200,6 +201,7 @@ export default function SettingsPage() {
         </div>
       </header>
 
+      <SubscriptionBanner />
       <main className="mx-auto max-w-lg px-4 -mt-3 pb-8 space-y-5">
         {/* Business Info */}
         <div className="rounded-2xl bg-card p-5 shadow-card space-y-5">
