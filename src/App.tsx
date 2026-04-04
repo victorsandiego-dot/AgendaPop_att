@@ -16,6 +16,7 @@ import AgendamentosView from "./pages/AgendamentosView";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import TeamManagement from "./pages/TeamManagement";
+import PaymentSuccess from "./pages/PaymentSuccess";
 import NotFound from "./pages/NotFound";
 import { useEffect, useState } from "react";
 import { getSettings } from "@/lib/settings";
