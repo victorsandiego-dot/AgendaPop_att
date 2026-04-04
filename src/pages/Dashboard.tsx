@@ -35,8 +35,22 @@ export default function Dashboard() {
   const [selectedClient, setSelectedClient] = useState<{ name: string; phone: string; count: number } | null>(null);
   const [summaryModal, setSummaryModal] = useState<{ title: string; appointments?: Appointment[]; clients?: { name: string; phone: string; count: number }[] } | null>(null);
   const [reachedLimit, setReachedLimit] = useState(false);
+  const [planName, setPlanName] = useState<string | null>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
+
+  // Fetch plan_name from profiles
+  useEffect(() => {
+    if (!userId) return;
+    supabase.from('profiles').select('plan_name').eq('user_id', userId).single()
+      .then(({ data }) => {
+        if (data?.plan_name) setPlanName(data.plan_name.toLowerCase().trim());
+        else setPlanName('gratuito');
+      });
+  }, [userId]);
+
+  const isPremiumPlan = planName && !['gratuito', 'bronze', 'basic'].includes(planName);
+  const isGoldOrAbove = planName && ['ouro', 'diamante', 'platina'].includes(planName || '');
 
   const branchConfig = settings ? getBranchConfig(settings.branchType, settings.customBranchData) : null;
   const BranchIcon = branchConfig?.icon;
