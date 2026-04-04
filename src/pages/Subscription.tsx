@@ -27,12 +27,16 @@ export default function Subscription() {
 
   useEffect(() => {
     if (userId) {
-      getSettings(userId).then((s) => {
-        const plan = s.plan || 'gratuito';
-        // Map old plan names
-        const mapped = plan === 'bronze' || plan === 'basic' ? 'gratuito' : plan;
-        setCurrentPlan(mapped as PlanType);
-      });
+      supabase
+        .from('profiles')
+        .select('plan')
+        .eq('user_id', userId)
+        .single()
+        .then(({ data }) => {
+          const plan = data?.plan || 'gratuito';
+          const mapped = plan === 'bronze' || plan === 'basic' ? 'gratuito' : plan;
+          setCurrentPlan(mapped as PlanType);
+        });
     }
   }, [userId]);
 
