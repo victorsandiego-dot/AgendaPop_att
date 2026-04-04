@@ -22,22 +22,26 @@ export default function Subscription() {
   const { toast } = useToast();
   const { user } = useAuth();
   const userId = user?.id || '';
-  const [currentPlan, setCurrentPlan] = useState<PlanType>('gratuito');
+  const [currentPlan, setCurrentPlan] = useState<PlanType | null>(null);
   const [loadingPlan, setLoadingPlan] = useState<PlanType | null>(null);
 
   useEffect(() => {
-    if (userId) {
-      supabase
-        .from('profiles')
-        .select('plan')
-        .eq('user_id', userId)
-        .single()
-        .then(({ data }) => {
-          const plan = data?.plan || 'gratuito';
-          const mapped = plan === 'bronze' || plan === 'basic' ? 'gratuito' : plan;
+    if (!userId) return;
+    supabase
+      .from('profiles')
+      .select('plan')
+      .eq('user_id', userId)
+      .single()
+      .then(({ data, error }) => {
+        console.log('Profile plan data:', data, error);
+        if (data?.plan) {
+          const raw = data.plan.toLowerCase().trim();
+          const mapped = (raw === 'bronze' || raw === 'basic') ? 'gratuito' : raw;
           setCurrentPlan(mapped as PlanType);
-        });
-    }
+        } else {
+          setCurrentPlan('gratuito');
+        }
+      });
   }, [userId]);
 
   const PLAN_LINKS: Record<string, string> = {
