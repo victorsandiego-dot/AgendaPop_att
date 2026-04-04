@@ -69,7 +69,7 @@ export default function Subscription() {
   };
 
   const planOrder: PlanType[] = ['gratuito', 'prata', 'ouro', 'diamante', 'platina'];
-  const currentIndex = planOrder.indexOf(currentPlan);
+  const currentIndex = currentPlan ? planOrder.indexOf(currentPlan) : -1;
 
   return (
     <div className="min-h-screen bg-background">
