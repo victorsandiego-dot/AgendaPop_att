@@ -177,7 +177,8 @@ export default function Dashboard() {
         </div>
       </header>
 
-      {/* Tabs removed — using BottomNav instead */}
+      {/* Subscription expiration banner */}
+      <SubscriptionBanner />
 
       {/* Free plan warning */}
       {freePlan && reachedLimit && (
