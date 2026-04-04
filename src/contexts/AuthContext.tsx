@@ -1,7 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { User, Session } from '@supabase/supabase-js';
-import { toast } from 'sonner';
 
 interface AuthContextType {
   user: User | null;
@@ -16,36 +15,15 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 async function ensureProfile(userId: string) {
   try {
-    const defaults = {
-      user_id: userId,
-      business_name: 'Nome padrão',
-      whatsapp_number: '',
-      branch_type: 'padrão',
-      custom_branch_data: {},
-      work_days: [1, 2, 3, 4, 5],
-      work_start_time: '08:00',
-      work_end_time: '18:00',
-      plan: 'gratuito',
-    };
-
-    // Use upsert — if trigger already created the profile, this just fills missing defaults
     const { error } = await supabase
       .from('profiles')
-      .upsert(defaults, { onConflict: 'user_id', ignoreDuplicates: false })
-      .select()
-      .single();
+      .insert({ user_id: userId });
 
-    if (error) {
-      // If it's a duplicate/conflict that somehow wasn't handled, ignore it
-      if (error.code === '23505') {
-        console.log('Perfil já existe, ignorando.');
-        return;
-      }
+    if (error && error.code !== '23505') {
       console.error('Erro ao sincronizar perfil:', error);
     }
   } catch (err) {
     console.error('Erro no ensureProfile:', err);
-    // Don't block the user — profile sync is best-effort
   }
 }
 
@@ -55,23 +33,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      setUser(session?.user ?? null);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+      setUser(nextSession?.user ?? null);
       setLoading(false);
 
-      if (session?.user) {
-        setTimeout(() => ensureProfile(session.user.id), 0);
+      if (nextSession?.user) {
+        setTimeout(() => ensureProfile(nextSession.user.id), 0);
       }
     });
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
+    supabase.auth.getSession().then(({ data: { session: currentSession } }) => {
+      setSession(currentSession);
+      setUser(currentSession?.user ?? null);
       setLoading(false);
 
-      if (session?.user) {
-        ensureProfile(session.user.id);
+      if (currentSession?.user) {
+        void ensureProfile(currentSession.user.id);
       }
     }).catch(() => {
       setLoading(false);

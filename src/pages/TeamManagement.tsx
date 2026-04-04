@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Plus, Trash2, Users, Crown, AlertTriangle, Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -21,28 +21,65 @@ import {
 
 export default function TeamManagement() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { toast } = useToast();
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [maxSlots, setMaxSlots] = useState(1);
   const [isOwner, setIsOwner] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [adding, setAdding] = useState(false);
 
-  useEffect(() => {
+  const loadTeamData = useCallback(async () => {
     if (!user) return;
-    Promise.all([getTeamMembers(user.id), getOwnerProfile(user.id)]).then(([m, profile]) => {
-      setMembers(m);
-      if (profile) {
-        setMaxSlots(profile.max_slots);
-        setIsOwner(profile.role === 'owner');
-      }
-      setLoading(false);
-    });
+
+    setLoading(true);
+    setProfileError(null);
+
+    const [loadedMembers, profile] = await Promise.all([
+      getTeamMembers(user.id),
+      getOwnerProfile(user.id),
+    ]);
+
+    setMembers(loadedMembers);
+
+    if (profile) {
+      setMaxSlots(profile.max_slots);
+      setIsOwner(profile.role === 'owner');
+    } else {
+      setIsOwner(false);
+      setProfileError('Não foi possível carregar seu perfil para validar o limite da equipe.');
+    }
+
+    setLoading(false);
   }, [user]);
+
+  useEffect(() => {
+    if (authLoading || !user) return;
+
+    void loadTeamData();
+
+    const handleFocus = () => {
+      void loadTeamData();
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void loadTeamData();
+      }
+    };
+
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [authLoading, user, loadTeamData]);
 
   const canAdd = members.length < maxSlots;
 
@@ -67,9 +104,7 @@ export default function TeamManagement() {
     try {
       const result = await createTeamMember(email.trim(), password, user.id);
       if (result.success) {
-        // Refresh list
-        const updated = await getTeamMembers(user.id);
-        setMembers(updated);
+        await loadTeamData();
         setEmail("");
         setPassword("");
         toast({ title: "Profissional cadastrado com sucesso!" });
@@ -86,17 +121,45 @@ export default function TeamManagement() {
   const handleRemove = async (memberUserId: string, memberName: string) => {
     try {
       await removeTeamMember(memberUserId);
-      setMembers((prev) => prev.filter((m) => m.user_id !== memberUserId));
+      await loadTeamData();
       toast({ title: `${memberName || 'Membro'} removido da equipe` });
     } catch {
       toast({ title: "Erro ao remover profissional", variant: "destructive" });
     }
   };
 
-  if (loading) {
+  if (loading || authLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary" />
+      </div>
+    );
+  }
+
+  if (profileError) {
+    return (
+      <div className="min-h-screen bg-background pb-24">
+        <div className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-card/95 px-4 py-3 backdrop-blur">
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <Users className="h-5 w-5 text-primary" />
+          <h1 className="text-lg font-bold text-foreground">Gerenciar Equipe</h1>
+        </div>
+        <div className="mx-auto max-w-lg p-4">
+          <div className="space-y-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-6">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
+              <div className="space-y-2">
+                <p className="text-sm font-semibold text-foreground">{profileError}</p>
+                <p className="text-xs text-muted-foreground">Se houver erro de RLS em profiles, a página não consegue validar o seu max_slots.</p>
+              </div>
+            </div>
+            <Button variant="outline" onClick={() => void loadTeamData()}>
+              Recarregar dados
+            </Button>
+          </div>
+        </div>
       </div>
     );
   }
@@ -104,16 +167,16 @@ export default function TeamManagement() {
   if (!isOwner) {
     return (
       <div className="min-h-screen bg-background pb-24">
-        <div className="sticky top-0 z-30 bg-card/95 backdrop-blur border-b border-border px-4 py-3 flex items-center gap-3">
+        <div className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-card/95 px-4 py-3 backdrop-blur">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <Users className="h-5 w-5 text-primary" />
           <h1 className="text-lg font-bold text-foreground">Gerenciar Equipe</h1>
         </div>
-        <div className="max-w-lg mx-auto p-4">
-          <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-6 text-center space-y-2">
-            <AlertTriangle className="h-8 w-8 text-destructive mx-auto" />
+        <div className="mx-auto max-w-lg p-4">
+          <div className="space-y-2 rounded-2xl border border-destructive/30 bg-destructive/5 p-6 text-center">
+            <AlertTriangle className="mx-auto h-8 w-8 text-destructive" />
             <p className="text-sm font-semibold text-foreground">Acesso restrito</p>
             <p className="text-xs text-muted-foreground">Apenas o proprietário da conta pode gerenciar a equipe.</p>
           </div>
@@ -124,7 +187,7 @@ export default function TeamManagement() {
 
   return (
     <div className="min-h-screen bg-background pb-24">
-      <div className="sticky top-0 z-30 bg-card/95 backdrop-blur border-b border-border px-4 py-3 flex items-center gap-3">
+      <div className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-card/95 px-4 py-3 backdrop-blur">
         <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
           <ArrowLeft className="h-5 w-5" />
         </Button>
@@ -132,9 +195,8 @@ export default function TeamManagement() {
         <h1 className="text-lg font-bold text-foreground">Gerenciar Equipe</h1>
       </div>
 
-      <div className="max-w-lg mx-auto p-4 space-y-6">
-        {/* Slot counter */}
-        <div className="rounded-2xl bg-card p-4 shadow-card flex items-center justify-between">
+      <div className="mx-auto max-w-lg space-y-6 p-4">
+        <div className="flex items-center justify-between rounded-2xl bg-card p-4 shadow-card">
           <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <Crown className="h-4 w-4 text-primary" />
             Profissionais cadastrados
@@ -144,10 +206,9 @@ export default function TeamManagement() {
           </span>
         </div>
 
-        {/* Upgrade banner */}
         {!canAdd && (
-          <div className="rounded-2xl border border-primary bg-gradient-to-r from-primary/10 to-primary/5 p-5 flex items-start gap-3">
-            <AlertTriangle className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+          <div className="flex items-start gap-3 rounded-2xl border border-primary bg-gradient-to-r from-primary/10 to-primary/5 p-5">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
             <div className="space-y-2">
               <p className="text-sm font-bold text-primary">
                 Limite de profissionais atingido para o seu plano atual
@@ -158,18 +219,17 @@ export default function TeamManagement() {
               <Button
                 size="sm"
                 onClick={() => navigate("/assinatura")}
-                className="bg-primary text-primary-foreground hover:bg-primary/90 font-semibold"
+                className="bg-primary font-semibold text-primary-foreground hover:bg-primary/90"
               >
-                <Crown className="h-3.5 w-3.5 mr-1.5" />
+                <Crown className="mr-1.5 h-3.5 w-3.5" />
                 Fazer Upgrade de Plano
               </Button>
             </div>
           </div>
         )}
 
-        {/* Add form */}
-        <div className="rounded-2xl bg-card p-5 shadow-card space-y-4">
-          <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
+        <div className="space-y-4 rounded-2xl bg-card p-5 shadow-card">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <Plus className="h-4 w-4 text-primary" />
             Cadastrar Profissional
           </h2>
@@ -177,13 +237,13 @@ export default function TeamManagement() {
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">E-mail</Label>
             <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 type="email"
                 placeholder="email@exemplo.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="bg-background border-border pl-10"
+                className="border-border bg-background pl-10"
               />
             </div>
           </div>
@@ -191,13 +251,13 @@ export default function TeamManagement() {
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">Senha</Label>
             <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 type={showPassword ? "text" : "password"}
                 placeholder="Mínimo 6 caracteres"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="bg-background border-border pl-10 pr-10"
+                className="border-border bg-background pl-10 pr-10"
               />
               <button
                 type="button"
@@ -218,36 +278,35 @@ export default function TeamManagement() {
           </Button>
         </div>
 
-        {/* Members list */}
-        <div className="rounded-2xl bg-card p-5 shadow-card space-y-3">
+        <div className="space-y-3 rounded-2xl bg-card p-5 shadow-card">
           <h2 className="text-sm font-semibold text-foreground">
             Profissionais ({members.length})
           </h2>
 
           {members.length === 0 ? (
-            <p className="text-xs text-muted-foreground text-center py-4">
+            <p className="py-4 text-center text-xs text-muted-foreground">
               Nenhum profissional cadastrado ainda.
             </p>
           ) : (
-            members.map((m) => (
+            members.map((member) => (
               <div
-                key={m.id}
-                className="flex items-center justify-between rounded-xl border border-border px-4 py-3 bg-background"
+                key={member.id}
+                className="flex items-center justify-between rounded-xl border border-border bg-background px-4 py-3"
               >
-                <div className="space-y-0.5 min-w-0">
-                  <p className="text-sm font-semibold text-foreground truncate">
-                    {m.business_name || 'Sem nome'}
+                <div className="min-w-0 space-y-0.5">
+                  <p className="truncate text-sm font-semibold text-foreground">
+                    {member.business_name || 'Sem nome'}
                   </p>
-                  <p className="text-xs text-muted-foreground truncate">
-                    {m.email || m.user_id}
+                  <p className="truncate text-xs text-muted-foreground">
+                    {member.email || member.user_id}
                   </p>
-                  <span className="inline-block text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
-                    {m.role}
+                  <span className="inline-block rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
+                    {member.role}
                   </span>
                 </div>
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
-                    <Button variant="ghost" size="icon" className="text-destructive shrink-0">
+                    <Button variant="ghost" size="icon" className="shrink-0 text-destructive">
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </AlertDialogTrigger>
@@ -255,12 +314,12 @@ export default function TeamManagement() {
                     <AlertDialogHeader>
                       <AlertDialogTitle>Remover profissional?</AlertDialogTitle>
                       <AlertDialogDescription>
-                        Tem certeza que deseja remover {m.business_name || 'este membro'} da equipe?
+                        Tem certeza que deseja remover {member.business_name || 'este membro'} da equipe?
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                       <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                      <AlertDialogAction onClick={() => handleRemove(m.user_id, m.business_name)}>
+                      <AlertDialogAction onClick={() => handleRemove(member.user_id, member.business_name)}>
                         Remover
                       </AlertDialogAction>
                     </AlertDialogFooter>
