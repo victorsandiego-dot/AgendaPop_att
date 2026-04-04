@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ArrowLeft, Save, Building2, Phone, Clock, Scissors, Plus, X, Sparkles, Trash2, AlertTriangle, Pencil, Crown, Timer } from "lucide-react";
+import { ArrowLeft, Save, Building2, Phone, Clock, Scissors, Plus, X, Sparkles, Trash2, AlertTriangle, Pencil, Crown, Timer, Copy } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -106,6 +106,22 @@ export default function SettingsPage() {
       ws[String(day)] = { ...ws[String(day)], [field]: value };
       return { ...s, weekSchedule: ws };
     });
+  };
+
+  const applyMondayToAll = () => {
+    setSettingsState((s) => {
+      if (!s) return s;
+      const ws = { ...s.weekSchedule };
+      const monday = ws['1'] || { open: false, start: '08:00', end: '18:00' };
+      if (!monday.open) return s;
+      Object.keys(ws).forEach((key) => {
+        if (key !== '1' && ws[key]?.open) {
+          ws[key] = { ...ws[key], start: monday.start, end: monday.end };
+        }
+      });
+      return { ...s, weekSchedule: ws };
+    });
+    toast({ title: "Horários aplicados a todos os dias ativos!" });
   };
 
   const addService = () => {
@@ -410,6 +426,15 @@ export default function SettingsPage() {
               );
             })}
           </div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={applyMondayToAll}
+            className="w-full mt-2 border-primary/30 text-primary hover:bg-primary/10 text-sm"
+          >
+            <Copy className="h-4 w-4 mr-2" />
+            Aplicar a todos os dias selecionados
+          </Button>
         </div>
 
         <Button onClick={handleSave} className="w-full gradient-primary h-12 text-base font-semibold shadow-md">
