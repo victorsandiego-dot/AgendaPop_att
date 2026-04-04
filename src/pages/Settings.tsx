@@ -226,14 +226,29 @@ export default function SettingsPage() {
 
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground">Nome do Negócio</label>
-            <Input
-              placeholder="Ex: Barbearia do João"
-              value={settings.businessName}
-              onChange={(e) => setSettingsState((s) => s ? ({ ...s, businessName: e.target.value }) : s)}
-              maxLength={100}
-              readOnly={!editingBusiness}
-              className={cn(!editingBusiness && "opacity-60 cursor-default")}
-            />
+            <div className="flex items-center gap-2">
+              <Input
+                placeholder="Ex: Barbearia do João"
+                value={settings.businessName}
+                onChange={(e) => setSettingsState((s) => s ? ({ ...s, businessName: e.target.value }) : s)}
+                maxLength={100}
+                readOnly={!editingBusiness}
+                className={cn("flex-1", !editingBusiness && "opacity-60 cursor-default")}
+              />
+              {isGoldOrAbove && planName && (
+                <span
+                  className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase shrink-0"
+                  style={{
+                    borderColor: '#BF953F',
+                    background: 'linear-gradient(135deg, #BF953F, #FCF6BA, #B38728)',
+                    color: '#000',
+                  }}
+                >
+                  <Crown className="h-3 w-3" />
+                  {planName.charAt(0).toUpperCase() + planName.slice(1)}
+                </span>
+              )}
+            </div>
           </div>
 
           <div className="space-y-1.5">
