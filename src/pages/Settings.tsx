@@ -124,7 +124,7 @@ export default function SettingsPage() {
     toast({ title: "Horários aplicados a todos os dias ativos!" });
   };
 
-
+  const addService = () => {
     const s = newService.trim();
     if (s && !services.includes(s)) {
       setServices(prev => [...prev, s]);
